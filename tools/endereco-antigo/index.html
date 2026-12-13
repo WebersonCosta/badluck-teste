@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BadLuck: o app mudou de endereço</title>
+  <meta name="theme-color" content="#060807">
+  <script>
+    // O app mudou de endereço. Quem chega pelo navegador (um favorito, um link, um convite antigo da
+    // mesa) vai direto para o novo, com o código da mesa junto. Já o ícone da tela de início continua
+    // preso a este endereço: nele, a página fica e explica como trocar o ícone.
+    const test = /-teste\//i.test(location.pathname);
+    const home = location.origin + (test ? '/badluck-teste/' : '/badluck/');
+    const target = home + location.search + location.hash;
+    const installed = navigator.standalone === true
+      || ['standalone', 'fullscreen', 'minimal-ui'].some(mode => matchMedia(`(display-mode: ${mode})`).matches);
+    const root = document.documentElement;
+    root.dataset.device = 'standalone' in navigator ? 'iphone' : /android/i.test(navigator.userAgent) ? 'android' : 'pc';
+    root.classList.toggle('is-installed', installed);
+    if (!installed) location.replace(target);
+  </script>
+
+  <!-- prévia dos links antigos (os robôs das prévias não seguem o desvio) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BadLuck">
+  <meta property="og:description" content="Rolador de dados 3D para RPG, à luz de velas.">
+  <meta property="og:image" content="https://webersoncosta.github.io/badluck/icons/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+
+  <link rel="icon" type="image/jpeg" href="icons/preview.jpg">
+  <style>
+    * { box-sizing: border-box; }
+    html { background: #060807; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+      padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 22%, #1b2420, #060807 70%);
+      color: #2a1c11; font: 17px/1.5 Georgia, "Times New Roman", serif;
+    }
+    main {
+      width: 100%; max-width: 420px; padding: 26px 24px 22px; text-align: center; border-radius: 6px;
+      background: linear-gradient(rgba(104, 62, 18, .22), transparent 26px, transparent calc(100% - 26px), rgba(104, 62, 18, .22)), #f4ecd8;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .6);
+    }
+    img { width: 104px; height: 104px; border-radius: 50%; display: block; margin: 0 auto 14px; }
+    h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.2; }
+    p { margin: 0 0 16px; }
+    .go {
+      display: block; padding: 14px; border-radius: 6px; background: #7a2817; color: #fff8e8;
+      font-size: 19px; font-weight: bold; text-decoration: none;
+    }
+    .go:focus-visible, button:focus-visible { outline: 3px solid #2a1c11; outline-offset: 3px; }
+    .how { display: none; text-align: left; }
+    .is-installed .how { display: block; }
+    .is-installed .wait { display: none; }
+    h2 { margin: 24px 0 6px; font-size: 18px; }
+    ol { margin: 0; padding-left: 24px; }
+    li { margin-bottom: 8px; }
+    .kept { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(74, 47, 18, .26); font-size: 15px; color: #574227; }
+    .address { margin: 18px 0 0; font-size: 15px; color: #574227; }
+    .address b { color: #2a1c11; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+    button {
+      font: inherit; color: #7a2817; background: none; border: 1px solid rgba(74, 47, 18, .55); border-radius: 5px;
+      padding: 8px 14px; margin-top: 8px; cursor: pointer;
+    }
+    /* cada aparelho vê só os seus passos */
+    [data-device="iphone"] [data-for]:not([data-for~="iphone"]),
+    [data-device="android"] [data-for]:not([data-for~="android"]),
+    [data-device="pc"] [data-for]:not([data-for~="pc"]) { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icons/preview.jpg" alt="">
+    <h1>O app mudou de endereço</h1>
+    <p>O Dados de Arkham agora se chama <b>BadLuck</b>.</p>
+    <p class="wait">Abrindo o endereço novo… Se ele não abrir sozinho, toque no botão.</p>
+    <a class="go" id="go" href="../badluck/">Abrir o BadLuck</a>
+
+    <div class="how">
+      <h2>Para trocar o ícone</h2>
+      <ol>
+        <li data-for="android pc">Toque em <b>Abrir o BadLuck</b>.</li>
+        <li data-for="android">No menu <b>⋮</b>, toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.
+          Se não aparecer, toque antes em <b>Abrir no Chrome</b>.</li>
+        <li data-for="pc">No menu do navegador, escolha <b>Instalar</b>.</li>
+        <li data-for="iphone">Abra o endereço novo no <b>Safari</b>.</li>
+        <li data-for="iphone">Toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>.</li>
+        <li>Apague este ícone antigo.</li>
+      </ol>
+      <p class="kept" data-for="android pc">O que você guardou no app (fórmulas e valores) continua no endereço novo.</p>
+      <p class="kept" data-for="iphone">No iPhone, o ícone novo começa vazio: as fórmulas e os valores guardados
+        neste não passam para ele.</p>
+    </div>
+
+    <p class="address">Endereço novo:<br><b id="address">webersoncosta.github.io/badluck</b><br>
+      <button type="button" id="copy">Copiar o endereço</button></p>
+  </main>
+  <script>
+    const go = document.getElementById('go'), copy = document.getElementById('copy');
+    go.href = target;
+    // no ícone, o endereço novo abre no navegador, e não dentro deste app
+    if (installed) { go.target = '_blank'; go.rel = 'noopener'; }
+    document.getElementById('address').textContent = home.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(target); copy.textContent = 'Copiado'; }
+      catch { getSelection().selectAllChildren(document.getElementById('address')); copy.textContent = 'Selecionado: agora copie'; }
+    });
+  </script>
+</body>
+</html>

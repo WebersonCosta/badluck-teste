@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BadLuck</title>
+  <meta name="description" content="Rolador de dados 3D para RPG, à luz de velas: d4, d6, d8, d10, d12, d20 e d100.">
+  <meta name="theme-color" content="#060807">
+
+  <!-- instalar como app na tela inicial (Android e iPhone) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BadLuck">
+  <script>
+    // No endereço de teste o app ganha outro nome e outra identidade, para nunca se misturar com o
+    // app oficial que os amigos instalaram na tela inicial.
+    (() => {
+      const teste = location.pathname.toLowerCase().startsWith('/badluck-teste/');
+      document.documentElement.dataset.place = teste ? 'teste' : location.hostname === 'localhost' ? 'local' : 'oficial';
+      if (!teste) return;
+      document.querySelector('link[rel="manifest"]').href = 'manifest-teste.webmanifest';
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'BadLuck Teste';
+    })();
+
+    // Cópia do app no aparelho (sw.js), só nos endereços publicados. A versão nova chega inteira em
+    // segundo plano; quando ela assume, a página recarrega num momento em que ninguém está usando:
+    // logo ao abrir (antes do primeiro toque) ou quando o app sai da tela. Página que abriu
+    // quebrada (arquivos de versões diferentes, logo depois de uma publicação) recarrega na hora.
+    if ('serviceWorker' in navigator && /^\/badluck(-teste)?\//i.test(location.pathname)) (() => {
+      const sw = navigator.serviceWorker, update = !!sw.controller;
+      let touched = false, broken = false, reloading = false;
+      const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
+      addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
+      addEventListener('error', () => { broken = true; }, true);
+      sw.addEventListener('controllerchange', () => {
+        if (!update && !broken) return;   // primeira vez: a página já é da versão que ficou guardada
+        if (broken || !touched) return reload();
+        addEventListener('visibilitychange', () => { if (document.hidden) reload(); });
+      });
+      addEventListener('load', () => sw.register('sw.js').catch(() => {}));
+      // de volta ao app (no celular ele fica dias aberto): procura versão nova
+      addEventListener('visibilitychange', () => {
+        if (!document.hidden) sw.getRegistration().then(r => r && r.update()).catch(() => {});
+      });
+    })();
+  </script>
+
+  <!-- prévia do link ao compartilhar (WhatsApp e afins) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BadLuck">
+  <meta property="og:description" content="Rolador de dados 3D para RPG, à luz de velas.">
+  <!-- a imagem é a do endereço oficial (o convite da mesa leva esta prévia); leve, em JPEG, porque o
+       WhatsApp costuma não mostrar imagens grandes (tools/icones.ps1 gera o arquivo) -->
+  <meta property="og:image" content="https://webersoncosta.github.io/badluck/icons/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Um d20 de osso com um olho verde, envolto em tentáculos, num anel de runas">
+
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="src/app.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Mesa com dados"></canvas>
+  <div class="vignette"></div>
+
+  <header class="hud-top" id="hudTop">
+    <!-- o nome do app fica aqui só para os leitores de tela; à vista, ele aparece pequeno no canto de
+         baixo, junto com o número da versão, e o alto da tela fica para os botões -->
+    <h1 id="appTitle" class="sr-only">BadLuck</h1>
+    <div class="toggles">
+      <button id="btnSfx" class="toggle" type="button" aria-pressed="true">Som</button>
+      <button id="btnAmb" class="toggle" type="button" aria-pressed="true">Ambiente</button>
+      <!-- a ficha do investigador (character-sheet.js), dentro e fora de uma mesa -->
+      <button id="btnSheet" class="toggle" type="button" hidden>Ficha</button>
+      <button id="btnTable" class="toggle table-button" type="button">Mesa</button>
+    </div>
+    <!-- mesa compartilhada: os alertas do Guardião, logo abaixo do cabeçalho (room-alerts.js) -->
+    <div class="alerts" id="alerts"></div>
+  </header>
+
+  <div class="verdict" id="verdict" hidden aria-live="polite">
+    <p class="verdict-tag" id="vTag" hidden></p>
+    <p class="verdict-label" id="vLabel"></p>
+    <p class="verdict-num" id="vNum"></p>
+    <p class="verdict-parts" id="vParts"></p>
+    <p class="verdict-note" id="vNote" hidden></p>
+  </div>
+
+  <footer class="hud-bottom" id="hudBottom">
+    <!-- mesa compartilhada: os avisos das rolagens dos outros, por cima da mesa, e a linha com quem
+         vê a próxima rolagem, o rótulo dela, o atalho para as rolagens e os valores do personagem
+         (room-panel.js) -->
+    <div class="notices" id="notices" aria-live="polite"></div>
+    <p class="hint" id="hint">Preparando a mesa…</p>
+    <div class="room-row" id="roomRow" hidden>
+      <button type="button" class="toggle room-chip" id="btnVis">Aberta</button>
+      <button type="button" class="toggle room-chip" id="btnLabel">Rótulo</button>
+      <button type="button" class="toggle room-chip" id="btnLog">Rolagens<span class="count" id="logCount"></span></button>
+      <button type="button" class="toggle room-chip" id="btnCounters" hidden></button>
+    </div>
+    <div class="slot">
+      <div class="modes" id="modes" role="group"></div>
+      <div class="compose is-off" id="compose" role="group" aria-label="Montar a rolagem">
+        <div class="mode-group">
+          <span class="mode-caption">atalhos</span>
+          <div class="mode-buttons"><button type="button" class="mode-chip" id="btnShortcuts" aria-label="Atalhos e fórmulas salvas">★</button></div>
+        </div>
+        <div class="mode-group formula-group">
+          <span class="mode-caption" id="formulaCaption">fórmula</span>
+          <div class="formula">
+            <span id="formulaText" aria-live="polite"></span>
+            <button type="button" id="btnClear" aria-label="Limpar e voltar a um dado só">×</button>
+          </div>
+        </div>
+        <div class="mode-group">
+          <span class="mode-caption">número fixo</span>
+          <div class="mode-buttons">
+            <button type="button" class="mode-chip" id="btnMinus" aria-label="Diminuir o número fixo">−</button>
+            <button type="button" class="mode-chip" id="btnPlus" aria-label="Aumentar o número fixo">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <nav class="tray" id="tray" aria-label="Escolha os dados"></nav>
+  </footer>
+  <p class="version" id="version"></p>
+
+  <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="presetsHead">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <p class="sheet-title" id="presetsHead">Atalhos</p>
+        <button type="button" class="toggle" id="btnCloseSheet">Fechar</button>
+      </div>
+      <p class="sheet-label" id="presetsTitle">Prontos</p>
+      <div class="sheet-grid" id="presets"></div>
+      <p class="sheet-label">Minhas fórmulas</p>
+      <div class="sheet-grid" id="favorites"></div>
+      <p class="sheet-empty" id="favoritesEmpty">Nenhuma ainda. Monte uma fórmula e salve aqui.</p>
+      <button type="button" class="sheet-save" id="btnSave"></button>
+    </div>
+  </div>
+
+  <!-- mesa compartilhada: entrar numa mesa com o código, ou criar uma (room-panel.js) -->
+  <div class="sheet at-top" id="tableSheet" hidden role="dialog" aria-modal="true" aria-labelledby="tableHead">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <p class="sheet-title" id="tableHead">Mesa compartilhada</p>
+        <button type="button" class="toggle" id="btnCloseTable">Fechar</button>
+      </div>
+      <p class="table-note" id="tablePerTab" hidden>Esta aba conta como um aparelho à parte (modo de teste).</p>
+      <form class="table-box" id="tableForm" autocomplete="off">
+        <label class="field">
+          <span id="tableCharacter">Nome do personagem</span>
+          <input id="tableName" maxlength="30" enterkeyhint="next" autocapitalize="words" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Código da mesa</span>
+          <input id="tableCodeInput" maxlength="7" enterkeyhint="go" autocapitalize="characters" spellcheck="false" placeholder="6 letras e números">
+        </label>
+        <button type="submit" class="sheet-save" id="btnJoin">Entrar na mesa</button>
+      </form>
+      <p class="table-status" id="tableJoining" aria-live="polite" hidden></p>
+      <p class="table-error" id="tableError" role="alert" hidden></p>
+      <p class="sheet-label" id="tableGuardian">É o Guardião?</p>
+      <button type="button" class="sheet-save is-quiet" id="btnCreate">Criar uma mesa nova</button>
+      <!-- ao criar, o Guardião escolhe quem vê os valores dos jogadores (room-panel.js) -->
+      <div class="table-choice" id="createChoice" hidden>
+        <p class="table-status" id="createQuestion"></p>
+        <button type="button" class="sheet-save is-quiet" id="btnCreateClosed"></button>
+        <button type="button" class="sheet-save is-quiet" id="btnCreateOpen">Sim: todos veem</button>
+      </div>
+      <p class="table-note">Sem cadastro: na mesa vai só o nome do personagem. A mesa se apaga sozinha
+        6 horas depois do último uso.</p>
+    </div>
+  </div>
+
+  <!-- dentro de uma mesa: o código e o convite, quem está nela e as rolagens de todos. No celular é
+       uma gaveta; no PC fica ao lado da mesa de dados (room-panel.js e room-log.js) -->
+  <div class="sheet room-panel" id="roomPanel" hidden role="dialog" aria-modal="true" aria-labelledby="roomHead">
+    <div class="sheet-card room-card">
+      <div class="sheet-head">
+        <p class="sheet-title" id="roomHead">Mesa compartilhada</p>
+        <button type="button" class="toggle" id="btnCloseRoom">Fechar</button>
+      </div>
+      <div class="table-code">
+        <b id="tableCode"></b>
+        <button type="button" class="toggle" id="btnInvite">Copiar convite</button>
+      </div>
+      <p class="table-status" id="tableStatus" aria-live="polite"></p>
+      <div class="members-head">
+        <p class="sheet-label" id="tableMembersTitle">Na mesa</p>
+        <!-- só o Guardião: mostra o × de cada jogador, para tirar alguém da mesa -->
+        <button type="button" class="link-button" id="btnManage" hidden>Tirar alguém</button>
+      </div>
+      <ol class="members" id="tableMembers"></ol>
+      <table class="values" id="tableValues" hidden></table>
+      <p class="sheet-label">Rolagens</p>
+      <div class="log-box">
+        <ol class="log" id="roomLog"></ol>
+        <p class="sheet-empty" id="roomLogEmpty">Nenhuma rolagem ainda. As de todos aparecem aqui, a mais nova em cima.</p>
+      </div>
+      <button type="button" class="sheet-save is-danger" id="btnLeave">Sair da mesa</button>
+    </div>
+  </div>
+
+  <!-- o rótulo da próxima rolagem (room-label.js) -->
+  <div class="sheet at-top" id="labelSheet" hidden role="dialog" aria-modal="true" aria-labelledby="labelHead">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <p class="sheet-title" id="labelHead">Rótulo da rolagem</p>
+        <button type="button" class="toggle" id="btnCloseLabel">Fechar</button>
+      </div>
+      <p class="table-note">Vale só para a próxima rolagem e vai junto com ela para a mesa. Por exemplo: Furtividade, Dano, Sanidade.</p>
+      <form class="label-form" id="labelForm" autocomplete="off">
+        <label class="field">
+          <span>Rótulo</span>
+          <input id="labelInput" maxlength="30" enterkeyhint="done" autocapitalize="sentences" spellcheck="false">
+        </label>
+        <button type="submit" class="sheet-save" id="btnUseLabel">Usar</button>
+      </form>
+      <p class="sheet-label" id="labelRecentTitle">Últimos usados</p>
+      <div class="label-chips" id="labelRecent"></div>
+      <button type="button" class="sheet-save is-quiet" id="btnNoLabel">Rolar sem rótulo</button>
+    </div>
+  </div>
+
+  <!-- os valores do personagem: PV, SAN, Sorte e PM no tema Arkham (room-counters.js) -->
+  <div class="sheet" id="countersSheet" hidden role="dialog" aria-modal="true" aria-labelledby="countersHead">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <p class="sheet-title" id="countersHead"></p>
+        <button type="button" class="toggle" id="btnCloseCounters">Fechar</button>
+      </div>
+      <div class="counters" id="countersList"></div>
+      <p class="table-note" id="countersNote"></p>
+    </div>
+  </div>
+
+  <!-- a ficha do investigador: o formulário com as contas (character-sheet.js; o que ela tem e as
+       contas são do tema). Ocupa a tela; o alto, com o "Fechar" e os avisos, fica sempre à vista -->
+  <div class="sheet char-sheet" id="charSheet" hidden role="dialog" aria-modal="true" aria-labelledby="charHead">
+    <div class="sheet-card char-card" id="charCard">
+      <div class="char-head">
+        <div class="sheet-head">
+          <p class="sheet-title" id="charHead">Ficha<span class="char-of"> do investigador</span></p>
+          <div class="char-sides" id="charSides" role="group" aria-label="Lado da ficha">
+            <button type="button" class="toggle" data-side="front" aria-pressed="true">Frente</button>
+            <button type="button" class="toggle" data-side="back" aria-pressed="false">Verso</button>
+          </div>
+          <button type="button" class="toggle" id="btnCloseChar">Fechar</button>
+        </div>
+        <p class="char-msg" id="charMsg" role="status" hidden></p>
+      </div>
+      <div class="char-body" id="charBody"></div>
+      <input type="file" id="charFile" hidden>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

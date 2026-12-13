@@ -1,0 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=IM+Fell+English+SC&family=Special+Elite&display=swap');
+
+/* Tema Arkham: luz de vela, papel envelhecido e um verde que não é deste mundo. */
+:root {
+  --c-void: #060807;
+  --c-text: #dccfa8;
+  --c-text-dim: #9a907a;
+  --c-accent: #c9a24f;
+  --c-accent-soft: rgba(201, 162, 79, .13);
+  --c-critical: #b2e0a6;
+  --c-fumble: #c8432b;
+  --c-bonus: #b2e0a6;
+  --c-bonus-soft: rgba(178, 224, 166, .12);
+  --c-penalty: #d8674c;
+  --c-penalty-soft: rgba(200, 67, 43, .16);
+  --c-panel: rgba(8, 10, 8, .62);
+  --c-sheet: #0c0f0d;
+  --c-line: rgba(220, 207, 168, .16);
+  --c-line-strong: rgba(201, 162, 79, .38);
+  --font-title: "IM Fell English SC", "IM Fell English", Georgia, serif;
+  --font-ui: "Special Elite", "Courier New", Courier, monospace;
+  --font-number: "Cinzel", "Trajan Pro", Georgia, serif;
+}
+/* A ficha do investigador é de papel: antigo e amarelado, com tinta escura, para ler sem cansar a
+   vista. O resto do app continua à luz das velas: aqui as cores mudam só dentro da ficha. O grão, as
+   manchas e a marca de xícara (--paper-…) são pintados em paper.js; sem eles, fica a cor do papel. */
+.char-card {
+  --c-sheet: #f4ecd8;
+  --c-text: #2a1c11;
+  --c-text-dim: #574227;
+  --c-accent: #7a2817;
+  --c-accent-soft: rgba(122, 40, 23, .1);
+  --c-bonus: #2c5a31;
+  --c-penalty: #9c2015;
+  --c-panel: rgba(255, 253, 244, .55);
+  --c-line: rgba(74, 47, 18, .26);
+  --c-line-strong: rgba(74, 47, 18, .55);
+  --burn: rgba(104, 62, 18, .34);        /* as bordas, escurecidas pelo tempo */
+  --burn-soft: rgba(104, 62, 18, .1);
+  color: var(--c-text);
+  color-scheme: light;
+  scrollbar-color: rgba(74, 47, 18, .5) transparent;
+}
+.char-head, .char-body {
+  --burn-sides: linear-gradient(90deg, var(--burn), var(--burn-soft) 12px, transparent 34px,
+    transparent calc(100% - 34px), var(--burn-soft) calc(100% - 12px), var(--burn));
+  --aged: var(--paper-stains, none) 0 0 / 890px, var(--paper-grain, none) 0 0 / 320px, var(--c-sheet);
+}
+.char-head {
+  background: linear-gradient(var(--burn), var(--burn-soft) 10px, transparent 26px), var(--burn-sides), var(--aged);
+  border-bottom-color: var(--c-line-strong);
+  box-shadow: 0 6px 9px -7px rgba(60, 34, 8, .55);
+}
+.char-body {
+  --ring-a: calc(100% + 52px) 250px;
+  --ring-b: -70px calc(100% - 210px);
+  background:
+    linear-gradient(0deg, var(--burn), var(--burn-soft) 12px, transparent 34px), var(--burn-sides),
+    var(--paper-ring, none) var(--ring-a) / 168px no-repeat,
+    var(--paper-ring, none) var(--ring-b) / 168px no-repeat,
+    var(--aged);
+}
+/* no verso, as marcas de xícara aparecem do outro lado, como numa folha virada */
+.char-body[data-side="back"] { --ring-a: -52px 250px; --ring-b: calc(100% + 70px) calc(100% - 210px); }
+/* a caixinha da evolução: um quadrado à tinta, riscado com um X quando marcado */
+.cs-check {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; cursor: pointer;
+  background: var(--c-panel) center / 82% no-repeat; border: 1.5px solid var(--c-line-strong); border-radius: 2px;
+}
+.cs-check:checked {
+  border-color: var(--c-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237a2817' stroke-linecap='round'%3E%3Cpath d='M3.2 3.6C7 7.4 12 12.2 16.6 17' stroke-width='3'/%3E%3Cpath d='M16.8 3C12.4 7.2 7.4 12.2 3.4 16.6' stroke-width='2.5'/%3E%3C/svg%3E");
+}
+.cs-check:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+
+.vignette {
+  background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 45%, rgba(0,0,0,.5) 78%, rgba(0,0,0,.88) 100%);
+}
+.verdict-num { text-shadow: 0 0 28px rgba(0,0,0,.95), 0 0 4px #000, 0 0 40px rgba(201,162,79,.25); }
+.verdict.is-critical .verdict-num { text-shadow: 0 0 30px rgba(140,230,140,.55), 0 0 4px #000; }
+.verdict.is-fumble .verdict-num { text-shadow: 0 0 30px rgba(200,40,20,.5), 0 0 4px #000; }
