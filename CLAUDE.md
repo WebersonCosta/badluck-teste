@@ -32,7 +32,7 @@ para depois. Mantenha este arquivo em dia a cada etapa.
 | | Versão | Onde |
 | --- | --- | --- |
 | Oficial | **1.7**, publicada em 13/12/2026 | `main` = tag `v1.7` (92ff915), https://webersoncosta.github.io/badluck/; mesa oficial em https://mesa-arkham.mesa-arkham.workers.dev (a mesma da 1.4: o servidor não mudou) |
-| Desenvolvimento | 1.8, em teste: os testes pela ficha (fase 5, primeiro envio) | `desenvolvimento`; endereço de teste, https://webersoncosta.github.io/badluck-teste/, com o envio `teste 28` |
+| Desenvolvimento | 1.8, em teste: os testes pela ficha (fase 5, primeiro envio) | `desenvolvimento`; endereço de teste, https://webersoncosta.github.io/badluck-teste/, com o envio `teste 29` |
 
 Versões publicadas (tags): `v1.0` (3ac132c), `v1.1` (94cafb6), `v1.2` (d41a027), `v1.3` (fb4481a), `v1.4` (caf3124), `v1.5` (225698b), `v1.6` (0ab8abf) e `v1.7` (92ff915). A 1.1
 trouxe: vários dados juntos (fórmulas como 2d6 + 6), o 1d3, atalhos e fórmulas favoritas, os modos
@@ -47,7 +47,11 @@ trouxe a fase 4 (a ficha do investigador, frente e verso, em arquivo e em PDF), 
 endereço novo, o alto da tela livre para os dados e a rolagem mais leve com a ficha aberta. A fase em
 andamento é a 5 (perícias tocáveis com nível de sucesso).
 
-- Próximo envio para o teste: subir o `RELEASE` do `sw.js` para 29.
+- Próximo envio para o teste: subir o `RELEASE` do `sw.js` para 30.
+- **A primeira abertura que se recupera sozinha (envio `teste 29`, 14/12/2026).** Weberson aceitou o conserto
+  proposto ("Sim, pode consertar"). Só muda alguma coisa para quem abre o app pela primeira vez e a internet
+  trava num arquivo (veja "A primeira visita que trava", em "Atualizações e os dois endereços"). Testado no
+  computador. O oficial, a 1.7, continua com o defeito até a 1.8 ser publicada.
 - **Os testes pela ficha (fase 5, primeiro envio; `teste 28`, 14/12/2026).** Com a proposta explicada,
   Weberson mandou as 17 páginas do capítulo 5 do livro ("Sistema de Regras", páginas 82 a 99) como
   referência, com a orientação de não ser rígido (veja "Quem pede e como trabalhar"). Feito: tocar no nome de
@@ -397,6 +401,31 @@ ou secreta protegida no servidor, o Guardião, a mesa ritual 3D e as 5 fases) es
   - Por quê: no teste da 1.1, o Chrome do PC mostrou a ★ e os botões + e − sem responder. O
     `sw.js` antigo buscava cada arquivo na internet, e logo depois de um envio o GitHub ainda
     servia alguns arquivos antigos, misturando versões.
+- **A primeira visita que trava (achado em 14/12/2026; consertado no envio `teste 29`).** Na primeira visita
+  não há cópia, e os arquivos vêm da internet um a um. Se um deles ficava **sem resposta**, o app parava na
+  tela preta, em "Preparando a mesa…", sem erro nenhum; fechar e abrir de novo resolvia. (Com um arquivo
+  **recusado**, a página já recarregava sozinha.) Vinha desde a 1.1, e a 1.7 oficial ainda tem. Visto em 2 de
+  160 visitas novas, as duas de 3 a 5 minutos depois do envio `teste 28`; não deu para saber qual arquivo
+  travou, nem por quê. Não era mistura de versões (o GitHub trocou todos os arquivos de uma vez, uns 30 s
+  depois do envio, e 109 de 109 visitas abriram nos 11 minutos seguintes a outro envio).
+  - O conserto, no fim do registro da cópia, no `index.html`: na primeira visita, depois de 10 s **sem chegar
+    nenhum arquivo** (`PerformanceObserver`) e com o app ainda fechado (o `main.js` marca `data-open` no
+    `<html>` quando termina de abrir), a página abre de novo, da cópia. Se a cópia ainda não veio, começa a
+    baixá-la (com um arquivo do `main.js` preso, o `load`, que a registra, nunca chega) e tenta outra vez a
+    cada 10 s. Recarrega uma vez só: depois já há cópia.
+  - Por que "10 s sem chegar nada", e não "10 s desde o começo", que foi a primeira tentativa: com a internet
+    muito fraca (30 KB por segundo), a cópia começava a baixar junto com a página e disputava a conexão, e a
+    primeira abertura ia de 21 para 29 s. A maior pausa normal entre dois arquivos é a espera do Three.js: 3 s
+    com 60 KB por segundo, 5 com 30, 7 com 20 e 9,5 com 15. O próprio app, com todos os arquivos na mão,
+    espera no máximo 5,5 s (o CSS do tema e as letras), e montar a cena não conta (a página só confere depois).
+  - No `sw.js` (`addLibrary`): com o Three.js preso na página, o Chrome segura o pedido igual, o da cópia, por
+    20 s; depois de 4 s, ela pede de novo, sem passar pela memória do navegador. Assim a recuperação caiu de
+    33 para 16 s. Numa visita normal e numa atualização, nada é baixado em dobro (conferido).
+  - Medido no computador: com um arquivo do app preso, o app abre sozinho em 12 s; com o Three.js, em 16 a 19.
+    Sem nada preso, não muda: uma carga só e o mesmo tempo, também com 30 KB por segundo e com o processador
+    16 vezes mais lento. Num navegador sem 3D, a mensagem aparece e a página não fica recarregando.
+  - Mexeu no começo do `index.html` ou no `sw.js`? Rode `node tools/primeira-visita.mjs`: ele acusa tanto a
+    versão de antes quanto a primeira tentativa.
 - **Suba o `RELEASE` do `sw.js` a cada envio que mude o app**; sem isso os aparelhos não baixam
   a versão nova. Arquivo novo do app entra em `APP_FILES`.
 - Oficial e teste ficam no mesmo site (webersoncosta.github.io) e não se misturam: caminhos
@@ -891,8 +920,8 @@ rótulo, os valores e a ficha)
 
 - `python tools/servidor-local.py` → http://localhost:8766 (sem cópia guardada: cada mudança
   aparece na hora). Há uma configuração "dados" em `.claude/launch.json` (fora do git).
-- `python tools/servidor-caminhos.py` → http://localhost:8767/badluck-teste/ ou `/badluck/`: como
-  publicado, com a cópia guardada (e, nos endereços antigos, a página que leva aos novos). Para testar uma atualização, suba o
+- `python tools/servidor-caminhos.py` (a configuração "caminhos", no mesmo lugar) →
+  http://localhost:8767/badluck-teste/ ou `/badluck/`: como publicado, com a cópia guardada (e, nos endereços antigos, a página que leva aos novos). Para testar uma atualização, suba o
   `RELEASE` e chame `registration.update()`; depois volte o número e apague as cópias e os
   registros de teste.
 - Em `localhost` a página expõe `window.__dados` (`tapKind`, `setFormula`, `showResult`,
@@ -915,6 +944,9 @@ rótulo, os valores e a ficha)
   vezes mais lento. A placa deste PC alterna entre dois ritmos: para comparar duas versões, alterne as
   medições e olhe os quadros perdidos. Na versão de antes (`teste 25`): de 33 a 120 perdidos em uns 350, e a
   placa de 87% a 98% ocupada; no `teste 26`: 0 ou 1, e de 3% a 9%.
+- `node tools/primeira-visita.mjs` (não precisa de servidor ligado; uns 4 minutos): como o app abre numa pessoa
+  nova, com um arquivo sem resposta, parado no meio ou recusado e com a internet fraca, e também a chegada de
+  uma versão nova e o uso sem internet. Só uma parte: `node tools/primeira-visita.mjs "sem resposta"`.
 - No painel de navegador do Claude, se o painel estiver escondido, as capturas de tela podem vir
   atrasadas (tire duas). As capturas saem encolhidas para caber no painel; para ver detalhes, um Chrome
   à parte, sem janela (`--headless=new --remote-debugging-port`, com um perfil temporário), comandado

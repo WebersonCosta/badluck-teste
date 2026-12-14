@@ -32,20 +32,41 @@
     // quebrada (arquivos de versões diferentes, logo depois de uma publicação) recarrega na hora.
     if ('serviceWorker' in navigator && /^\/badluck(-teste)?\//i.test(location.pathname)) (() => {
       const sw = navigator.serviceWorker, update = !!sw.controller;
-      let touched = false, broken = false, reloading = false;
+      let touched = false, broken = false, stuck = false, reloading = false;
       const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
+      const register = () => sw.register('sw.js').catch(() => {});
+      const opened = () => 'open' in document.documentElement.dataset;   // marcado pelo main.js, com o app já aberto
       addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
       addEventListener('error', () => { broken = true; }, true);
       sw.addEventListener('controllerchange', () => {
-        if (!update && !broken) return;   // primeira vez: a página já é da versão que ficou guardada
-        if (broken || !touched) return reload();
+        if (broken || (stuck && !opened())) return reload();
+        if (!update) return;   // primeira vez: a página já é da versão que ficou guardada
+        if (!touched) return reload();
         addEventListener('visibilitychange', () => { if (document.hidden) reload(); });
       });
-      addEventListener('load', () => sw.register('sw.js').catch(() => {}));
+      addEventListener('load', register);
       // de volta ao app (no celular ele fica dias aberto): procura versão nova
       addEventListener('visibilitychange', () => {
         if (!document.hidden) sw.getRegistration().then(r => r && r.update()).catch(() => {});
       });
+
+      // Na primeira visita ainda não há cópia, e os arquivos vêm da internet um a um. Se um deles fica sem
+      // resposta, o app não abre nem dá erro. Com a internet fraca, os arquivos demoram, mas vão chegando;
+      // depois de 10 s sem chegar nenhum, a página abre de novo, da cópia. Se a cópia ainda não veio, começa
+      // a baixá-la (com um arquivo preso, o 'load' pode nunca vir), e tenta outra vez enquanto for preciso.
+      if (update) return;
+      let timer;
+      const wait = () => { clearTimeout(timer); timer = setTimeout(look, 10000); };
+      const arrivals = new PerformanceObserver(wait);
+      function look() {
+        if (opened()) return arrivals.disconnect();
+        stuck = true;
+        if (sw.controller) return reload();
+        register();
+        wait();
+      }
+      arrivals.observe({ entryTypes: ['resource'] });
+      wait();
     })();
   </script>
 

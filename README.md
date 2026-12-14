@@ -252,7 +252,7 @@ O app tem dois endereços:
 O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita (por
 exemplo, `BadLuck · v1.7`; até a 1.6, só o número, e o nome ficava grande no alto da tela).
 No endereço de teste eles vêm em vermelho, com a palavra "teste" e o número do envio
-(`BadLuck · v1.8 · teste 28`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
+(`BadLuck · v1.8 · teste 29`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
 já chegou.
 
 **O fluxo**
@@ -274,6 +274,11 @@ completa; se faltar algum arquivo, o app continua na versão anterior e tenta de
 troca acontece num momento em que ninguém está usando: logo ao abrir o app, antes do primeiro
 toque, ou quando o app sai da tela (troca de app, tela apagada). Assim o app nunca fica "meio
 atualizado", com arquivos novos misturados com antigos.
+
+Na primeira vez que alguém abre o app, ainda não há cópia, e os arquivos vêm da internet um a um. Se um
+deles fica sem resposta, o app não termina de abrir: a página percebe, depois de 10 segundos sem chegar
+nenhum arquivo, e abre de novo sozinha, agora da cópia. Com a internet fraca, em que os arquivos demoram mas
+vão chegando, ela só espera.
 
 **Voltar para uma versão anterior**
 
@@ -444,6 +449,9 @@ O restante:
   se as faces saem por igual), com centenas de lances de uma vez.
 - `tools/medir-rolagem.mjs`: mede a rolagem da ficha numa tela de celular, com um dedo simulado, num
   Chrome à parte (com o servidor local ligado: `node tools/medir-rolagem.mjs`).
+- `tools/primeira-visita.mjs`: testa como o app abre (a primeira visita, com um arquivo sem resposta ou
+  recusado e com a internet fraca; a chegada de uma versão nova; e sem internet), num Chrome e num servidor
+  próprios.
 - `tools/ver-pdf.ps1`: desenha as páginas de um PDF em imagens, para conferir a ficha em PDF (no
   Windows: `powershell -ExecutionPolicy Bypass -File tools/ver-pdf.ps1 -Pdf ficha.pdf -Saida
   pagina.png`).
@@ -519,6 +527,10 @@ http://localhost:8766 no navegador. Ali o app não guarda cópia, e cada mudanç
 Para testar a cópia guardada e as atualizações de versão, rode `python tools/servidor-caminhos.py`
 e abra http://localhost:8767/badluck-teste/ (ou `/badluck/`): o app se comporta como publicado. Os
 endereços antigos (`/Dados-de-Arkham/`) mostram ali a página que leva aos novos.
+
+Depois de mexer no começo do `index.html` ou no `sw.js`, rode `node tools/primeira-visita.mjs` (uns 4
+minutos; precisa do Chrome e de internet, e não de um servidor ligado): ele abre o app como uma pessoa nova,
+com a internet travando de vários jeitos, e confere se ele abre e se uma versão nova chega como deve.
 
 Os alertas do Guardião, a ficha, os níveis de sucesso e o PDF têm testes que rodam sem navegador, com o
 Node.js: `node --test tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js tests/pdf.test.js` (é

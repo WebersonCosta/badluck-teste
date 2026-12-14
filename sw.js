@@ -10,7 +10,7 @@
 // ficou lá (tools/endereco-antigo), e por isso os nomes daqui são outros.
 const TEST = self.location.pathname.toLowerCase().startsWith('/badluck-teste/');
 const PREFIX = TEST ? 'badluck-teste-v' : 'badluck-v';
-const RELEASE = 28;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
+const RELEASE = 29;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
 const CACHE = PREFIX + RELEASE;
 const APP_FILES = [
   './', 'index.html', TEST ? 'manifest-teste.webmanifest' : 'manifest.webmanifest',
@@ -70,7 +70,16 @@ async function keepLibraries(cache) {
       if (hit) await cache.put(request, hit);
     }
   }
-  await Promise.all(LIBS.map(async url => { if (!(await cache.match(url, { ignoreVary: true }))) await cache.add(url); }));
+  await Promise.all(LIBS.map(url => addLibrary(cache, url)));
+}
+
+// Na primeira visita, a página acabou de baixar as bibliotecas, e o navegador as entrega na hora. Mas, se ela
+// ficou presa à espera de uma, ele faz este pedido esperar pelo dela (no Chrome, 20 s): depois de 4 s, pede de
+// novo, sem passar pela memória do navegador.
+async function addLibrary(cache, url) {
+  if (await cache.match(url, { ignoreVary: true })) return;
+  const first = cache.add(url).then(() => true), late = new Promise(resolve => setTimeout(resolve, 4000));
+  if (!await Promise.race([first, late])) await Promise.any([first, cache.add(new Request(url, { cache: 'no-store' }))]);
 }
 
 self.addEventListener('activate', event => {

@@ -66,6 +66,7 @@ await Promise.race([Promise.all(theme.fonts.map(f => document.fonts.load(f).catc
 /* ---------------------------------------------------------------- palco, cenário, som e física */
 const stage = createStage(canvas, theme.view);
 if (!stage) {
+  document.documentElement.dataset.open = '';   // não falta nenhum arquivo: recarregar não adianta (index.html)
   document.body.insertAdjacentHTML('beforeend',
     '<div class="fatal">Este navegador não conseguiu abrir o 3D (WebGL).<br>Tente atualizar o navegador ou usar o Chrome ou o Safari.</div>');
   throw new Error('WebGL indisponível');
@@ -669,7 +670,9 @@ if (saved) {
 window.addEventListener('resize', relayout);
 document.fonts.ready.then(relayout);
 requestAnimationFrame(frame);
-// (a cópia do app no aparelho, o sw.js, é registrada pela própria página: veja o index.html)
+// (a cópia do app no aparelho, o sw.js, é registrada pela própria página: veja o index.html, que também
+// confere esta marca: na primeira visita, se o app não terminar de abrir, ele abre de novo, da cópia)
+document.documentElement.dataset.open = '';
 
 // Atalho só para testes no computador (localhost): permite simular resultados e opções.
 if (location.hostname === 'localhost') {

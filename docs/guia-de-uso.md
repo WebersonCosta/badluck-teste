@@ -37,11 +37,11 @@ Desde a versão 1.2, o Guardião e até 6 jogadores podem rolar juntos, cada um 
 | | Endereço | Versão | O que tem |
 | --- | --- | --- | --- |
 | **Oficial** | https://webersoncosta.github.io/badluck/ | 1.7 | Tudo o que está neste guia, menos o que diz "versão 1.8" |
-| **Teste** | https://webersoncosta.github.io/badluck-teste/ | 1.8 (teste 28) | É onde as novidades aparecem primeiro: agora, os testes pela ficha |
+| **Teste** | https://webersoncosta.github.io/badluck-teste/ | 1.8 (teste 29) | É onde as novidades aparecem primeiro: agora, os testes pela ficha |
 
 - O endereço é todo em **letras minúsculas**: com maiúsculas, aparece "página não encontrada".
 - O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita:
-  **BadLuck · v1.7** no oficial e **BadLuck · v1.8 · teste 28** no teste, em vermelho. O número depois
+  **BadLuck · v1.7** no oficial e **BadLuck · v1.8 · teste 29** no teste, em vermelho. O número depois
   de "teste" sobe a cada envio: é o jeito de saber se a versão nova já chegou.
 - Os dois endereços não se misturam. Cada um guarda à parte as preferências, as fórmulas favoritas
   e a cópia para usar sem internet. Instalado, o oficial se chama **BadLuck** e o teste,
@@ -602,6 +602,8 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
   toque, ou quando o app sai da tela (troca de app, tela apagada).
 - Se o número do canto não mudar alguns minutos depois de uma atualização, feche o app de vez e
   abra de novo.
+- Na primeira vez que se abre, ainda não há cópia, e cada arquivo vem da internet. Se um deles trava no
+  caminho, a versão 1.8 percebe (10 segundos sem chegar nada) e abre de novo sozinha, da cópia.
 
 | Versão | Publicada em | O que trouxe |
 | --- | --- | --- |
@@ -613,7 +615,7 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
 | 1.5 | 14/11/2026 | Os avisos dos alertas somem sozinhos e o histórico só apaga no "Apagar"; no PC, a folha dos valores não fecha mais ao clicar num campo |
 | 1.6 | 15/11/2026 | A logo nova, em 3D, nos ícones do app e na prévia dos links (o convite da mesa) |
 | 1.7 | 13/12/2026 | A ficha do investigador, frente e verso, que se salva em arquivo e em PDF; o nome novo, BadLuck, com endereço novo; o alto da tela livre para os dados |
-| 1.8 | em teste | Rolar um teste tocando na ficha, com o nível de sucesso no resultado e a marca da evolução |
+| 1.8 | em teste | Rolar um teste tocando na ficha, com o nível de sucesso no resultado e a marca da evolução; a primeira abertura se recupera sozinha quando a internet trava num arquivo |
 
 ## 13. Limitações atuais
 
@@ -716,6 +718,7 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
 
 | O que aparece | O que fazer |
 | --- | --- |
+| Na primeira vez que se abre, a tela fica preta, parada em "Preparando a mesa…" | A internet travou num arquivo. Na versão 1.8, espere uns 20 segundos: o app abre de novo sozinho. Na 1.7, ou se ele não abrir, feche e abra de novo (ou recarregue a página) |
 | O número do canto continua o antigo depois de uma atualização | Espere alguns minutos, feche o app de vez e abra de novo |
 | "O app mudou de endereço" | O ícone é do endereço antigo: siga os passos do aviso para instalar o novo e apague o antigo |
 | "404" ou "página não encontrada" | Confira o endereço: é tudo em letras minúsculas, `webersoncosta.github.io/badluck` |
