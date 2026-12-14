@@ -40,6 +40,10 @@ export function createFormulas(themeKinds = {}) {
 
   const withFixed = (f, fixed) => ({ groups: f.groups, fixed: Math.max(-MAX_FIXED, Math.min(MAX_FIXED, fixed)) });
 
+  // O maior total que a fórmula pode dar.
+  const top = kind => (kinds[kind].points ? kinds[kind].points(kinds[kind].faces) : kinds[kind].faces);
+  const max = f => f.groups.reduce((n, g) => n + g.count * top(g.kind), f.fixed);
+
   // Lê "2d6+6", "1d8 + 1d4", "d20" ou "3d6-2"; null se não for uma fórmula que dá para rolar.
   function parse(input) {
     const s = String(input ?? '').replace(/\s+/g, '').replace(/−/g, '-').toLowerCase();
@@ -80,5 +84,5 @@ export function createFormulas(themeKinds = {}) {
     };
   }
 
-  return { kinds, count, has, single, add, withFixed, text, parse, toSet };
+  return { kinds, count, has, single, add, withFixed, max, text, parse, toSet };
 }

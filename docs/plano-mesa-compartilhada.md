@@ -24,8 +24,8 @@ criada dentro do app, num formulário com as contas feitas, salva e aberta em ar
 **Foi publicada na versão 1.7, em 13/12/2026**; veja "Fase 4: a ficha do investigador", no fim do arquivo.
 
 Em 14/12/2026, com o capítulo de regras do livro, começou a fase 5: tocar na ficha para rolar um teste, com o
-nível de sucesso. O primeiro envio está **no endereço de teste** ("teste 28"); veja "Fase 5: os testes pela
-ficha", no fim do arquivo.
+nível de sucesso, e atacar com as armas dela. Os dois envios estão **no endereço de teste** ("teste 28" e
+"teste 30"); veja "Fase 5: os testes pela ficha", no fim do arquivo.
 
 ## Prioridades depois da primeira sessão (14/11/2026)
 
@@ -453,6 +453,31 @@ esperam o teste no celular)
 - Testado no computador com toques simulados, em telas de 320 px ao PC, e com quatro navegadores numa mesa de
   verdade (a de teste), um deles com a 1.7, conferindo tudo o que chega a cada aparelho. Sem navegador:
   `tests/niveis.test.js`.
+
+**O segundo envio: as armas** (14/12/2026, "teste 30"). Weberson mandou começar sem esperar o teste do primeiro
+envio no celular ("Pode começar já"). O combinado: "Tocar na arma rola a perícia dela, e tocar no dano põe os
+dados do dano na mesa."
+
+- Cada arma da ficha, e o Desarmado, tem os botões **Ataque** e **Dano**. Do ataque se vai ao dano pela própria
+  faixa, e de volta, sem abrir a ficha: no meio de um combate, a ficha não precisa aparecer.
+- **Num ataque extremo ou crítico**, o app lembra o dano dele e deixa o extremo escolhido, com o normal ao lado.
+  Ele não sabe se a arma perfura nem se quem ataca está só revidando: a mesa escolhe, com um toque.
+- Uma espingarda tem um botão para cada distância. O que o app não entende no dano fica fora da conta, e ele diz
+  o quê.
+- **Ficam com a mesa:** a munição, os PV, a armadura, o alcance e quantos ataques cabem na rodada.
+- **O servidor da mesa não mudou:** o nome da arma vai como rótulo ("Faca", "Faca · dano"), e os lembretes, na
+  nota. Numa rolagem aberta do Guardião, o dano da arma não vai, como o nome da ficha.
+
+**As regras das armas, conferidas fora do livro** (o capítulo de combate não foi visto; avisado a Weberson)
+
+- **Dano extremo:** o máximo da arma, com o máximo do Dano Extra; com lâmina ou bala, mais uma jogada do dano da
+  arma, sem o Dano Extra. Só para quem ataca. Está na página de regras da Chaosium, no blog da MesaQuest e num
+  trecho do guia rápido brasileiro, visto só no resultado de uma busca.
+- **Defeito:** com o número da arma, ou um maior, ela não dispara. Está na página de armas da Chaosium e no blog
+  da MesaQuest.
+- **Incertos:** numa arma de 1D10+2, a segunda jogada conta o +2 de novo? O app conta (12 + 1D10 + 2), pelo texto
+  da regra, que fala em "uma jogada de dano da arma"; nenhum exemplo foi achado. E a metade do Dano Extra, nas
+  armas de arremesso: ninguém diz como rolar meio dado, e o app a deixa fora da conta.
 
 **Ideias que o capítulo trouxe, sem prioridade:** a fase de evolução guiada (no fim da aventura, 1D100 para
 cada perícia marcada e +1D10 em quem passa do valor), gastar Sorte num teste que falhou por pouco e comparar

@@ -32,7 +32,7 @@ para depois. Mantenha este arquivo em dia a cada etapa.
 | | Versão | Onde |
 | --- | --- | --- |
 | Oficial | **1.7**, publicada em 13/12/2026 | `main` = tag `v1.7` (92ff915), https://webersoncosta.github.io/badluck/; mesa oficial em https://mesa-arkham.mesa-arkham.workers.dev (a mesma da 1.4: o servidor não mudou) |
-| Desenvolvimento | 1.8, em teste: os testes pela ficha (fase 5, primeiro envio) | `desenvolvimento`; endereço de teste, https://webersoncosta.github.io/badluck-teste/, com o envio `teste 29` |
+| Desenvolvimento | 1.8, em teste: os testes e as armas pela ficha (fase 5, os dois envios) | `desenvolvimento`; endereço de teste, https://webersoncosta.github.io/badluck-teste/, com o envio `teste 30` |
 
 Versões publicadas (tags): `v1.0` (3ac132c), `v1.1` (94cafb6), `v1.2` (d41a027), `v1.3` (fb4481a), `v1.4` (caf3124), `v1.5` (225698b), `v1.6` (0ab8abf) e `v1.7` (92ff915). A 1.1
 trouxe: vários dados juntos (fórmulas como 2d6 + 6), o 1d3, atalhos e fórmulas favoritas, os modos
@@ -47,7 +47,13 @@ trouxe a fase 4 (a ficha do investigador, frente e verso, em arquivo e em PDF), 
 endereço novo, o alto da tela livre para os dados e a rolagem mais leve com a ficha aberta. A fase em
 andamento é a 5 (perícias tocáveis com nível de sucesso).
 
-- Próximo envio para o teste: subir o `RELEASE` do `sw.js` para 30.
+- Próximo envio para o teste: subir o `RELEASE` do `sw.js` para 31.
+- **As armas pela ficha (fase 5, segundo envio; `teste 30`, 14/12/2026).** Weberson mandou começar sem esperar o
+  seu teste do primeiro envio ("Pode começar já"). Feito: cada arma da ficha, e o Desarmado, tem os botões
+  "Ataque" e "Dano", e a faixa leva de um ao outro sem abrir a ficha (veja "As armas pela ficha"). Testado no
+  computador, também numa mesa, com um jogador na 1.7; **falta Weberson testar no celular, junto com o primeiro
+  envio**. Avisado a Weberson: o dano extremo e o defeito foram conferidos fora do livro; os dois pontos incertos
+  estão no plano, "Fase 5". Se mandar prints do capítulo de combate, conferir.
 - **A primeira abertura que se recupera sozinha (envio `teste 29`, 14/12/2026).** Weberson aceitou o conserto
   proposto ("Sim, pode consertar"). Só muda alguma coisa para quem abre o app pela primeira vez e a internet
   trava num arquivo (veja "A primeira visita que trava", em "Atualizações e os dois endereços"). Testado no
@@ -56,9 +62,8 @@ andamento é a 5 (perícias tocáveis com nível de sucesso).
   Weberson mandou as 17 páginas do capítulo 5 do livro ("Sistema de Regras", páginas 82 a 99) como
   referência, com a orientação de não ser rígido (veja "Quem pede e como trabalhar"). Feito: tocar no nome de
   uma perícia, de uma característica, da SAN ou da Sorte deixa o teste pronto, e o resultado diz o nível de
-  sucesso (veja "Testes pela ficha"). Testado no computador; **falta Weberson testar no celular**. O segundo
-  envio são as armas (o ataque e o dano). Avisado a Weberson: os nomes do livro são "sólido" (o sucesso que
-  passa num teste Difícil) e "Fracasso".
+  sucesso (veja "Testes pela ficha"). Testado no computador; **falta Weberson testar no celular**. Avisado a
+  Weberson: os nomes do livro são "sólido" (o sucesso que passa num teste Difícil) e "Fracasso".
 - **O endereço novo, `badluck` (envio `teste 27`, 13/12/2026).** Com a rolagem leve e o PDF testados no
   celular, Weberson decidiu: "Quero trocar o endereço já nesta atualização, no momento ninguém ainda
   criou fichas oficiais, só testes. E ainda, ninguém vai jogar hoje."
@@ -382,7 +387,8 @@ ou secreta protegida no servidor, o Guardião, a mesa ritual 3D e as 5 fases) es
   `src/version.js`), `css`, `fonts`, `texts`, `view`,
   `createScene`, `createAudio`, `dieMaterial`, `dimDie`, `critical(setId, result)`, `modes`
   (rolagens especiais por conjunto: `'d100'` ou a fórmula sem espaços, como `'1d20'`), `tests` (os
-  testes rolados pela ficha: `levels`, `outcome` e `read`; um tema com `sheet` precisa dele), `kinds`
+  testes rolados pela ficha: `levels`, `outcome` e `read`; um tema com `sheet` precisa dele; o que se rola
+  tocando na ficha é `sheet.testOf`), `kinds`
   (dados a mais, como o d3), `shortcuts`, `counters` (os valores do personagem na mesa
   compartilhada: `{ id, short, name }`), `alerts(change, memory)` (o que esses valores avisam ao
   Guardião; veja "Mesa compartilhada: alertas e tirar um lugar"), `sheet` (a ficha do investigador:
@@ -422,8 +428,9 @@ ou secreta protegida no servidor, o Guardião, a mesa ritual 3D e as 5 fases) es
     20 s; depois de 4 s, ela pede de novo, sem passar pela memória do navegador. Assim a recuperação caiu de
     33 para 16 s. Numa visita normal e numa atualização, nada é baixado em dobro (conferido).
   - Medido no computador: com um arquivo do app preso, o app abre sozinho em 12 s; com o Three.js, em 16 a 19.
-    Sem nada preso, não muda: uma carga só e o mesmo tempo, também com 30 KB por segundo e com o processador
-    16 vezes mais lento. Num navegador sem 3D, a mensagem aparece e a página não fica recarregando.
+    No endereço de teste publicado, de 14 a 16 s, com cada um de 6 arquivos preso. Sem nada preso, não muda:
+    uma carga só e o mesmo tempo, também com 30 KB por segundo e com o processador 16 vezes mais lento. Num
+    navegador sem 3D, a mensagem aparece e a página não fica recarregando.
   - Mexeu no começo do `index.html` ou no `sw.js`? Rode `node tools/primeira-visita.mjs`: ele acusa tanto a
     versão de antes quanto a primeira tentativa.
 - **Suba o `RELEASE` do `sw.js` a cada envio que mude o app**; sem isso os aparelhos não baixam
@@ -855,6 +862,37 @@ regras do livro no plano, "Fase 5")
   depois dos 80; o app para em −5 (ninguém joga com 90 anos; a tabela da criação não foi vista).
 - Testes: `tests/niveis.test.js` (cada número do d100, os exemplos do livro, a marca, a nota e o que se toca).
 
+**As armas pela ficha** (fase 5, `teste 30`; `src/themes/arkham/damage.js`, do texto do dano aos dados;
+`weaponRoll`, em `sheet.js`; `outcome`, em `rules.js`; `weaponRolls`, `turn` e `rolled`, em
+`character-sheet.js`; `showTest` e `putFormula`, em `main.js`; as regras e de onde vieram no plano, "Fase 5")
+- Os ids: `weapon:w1` (o ataque), `damage:w1` (o dano), `damage:w1:2` (a terceira distância de uma espingarda),
+  `damage:w1:extreme` e `damage:w1:normal` (as duas opções depois de um ataque extremo); `unarmed` no lugar de
+  `w1` é o Desarmado.
+- O ataque é um teste como os outros, com o nome da arma e o valor da perícia dela; `marks` diz de qual perícia é
+  a caixinha (nenhuma, se a perícia não está na ficha). O dano não é um teste: traz `formula` (os dados que vão
+  para a mesa), `part` ("dano"), `choices` e `rest`, e o resultado não tem nível.
+- `damageRolls(texto, DX)`: o campo do dano é livre, e o app rola o que entende. O resto vai para `rest` ("fora
+  da conta: fogo"): textos, o que está entre parênteses, o DX sem FOR e TAM, e a metade do DX (nenhuma regra vista
+  diz como rolar meio dado). `/` e "ou" separam opções. Mais de 8 dados, ou um dado que não existe: o botão
+  aparece, e o toque explica.
+- **O dano extremo** (`harm`, no ataque; `aside` e `next`, no resultado): o máximo e, se há uma opção só, `pierce`,
+  o máximo mais uma jogada do dano da arma, sem o DX. O app não sabe se a arma perfura (a ficha não tem esse
+  campo, e nada foi acrescentado a ela): mostra os dois, deixa o extremo escolhido no botão "Dano", e o "normal"
+  ao lado desfaz. O Desarmado (`blunt`) só tem o máximo.
+- A faixa: o botão `btnReadyTurn` troca o ataque pelo dano, e de volta. A altura é a mesma nos dois (82 px no
+  celular; uma linha a partir de 620 px), para a mesa não mudar de tamanho; cresce com um nome comprido em tela
+  muito estreita. Com os dados rolando, o botão e as opções esperam (`is-busy`).
+- O que deixa o dano de lado: outro dado num toque só, o × (da faixa ou da fórmula), um atalho e o d100. O que
+  soma a ele: o + e o −, mais um dado na montagem e o toque duplo (o primeiro toque tira o dano, e o segundo o
+  devolve: `swap.damage`). Se o dano ou o DX mudam na ficha, os dados da mesa acompanham, a não ser que já
+  tenham sido somados à mão.
+- Na mesa: **o servidor não mudou.** O rótulo é "Faca" ou "Faca · dano"; apertado por um rótulo comprido, sai o
+  "· dano". `take()` devolve `discreet` numa rolagem aberta do Guardião: os jogadores não recebem o nome da ficha
+  nem o `aside` (o dano da arma); na tela dele, o lembrete aparece.
+- O que o app não faz, de propósito: contar munição, tirar PV, escolher a distância, saber quem revida.
+- Testes: `tests/armas.test.js` (o texto do dano, os exemplos da página de regras, o ataque, o defeito e a
+  conferência de cada fórmula pelas regras do servidor).
+
 **Folhas** (as que sobem por cima da tela: atalhos, entrar na mesa, o painel da mesa no celular, o
 rótulo, os valores e a ficha)
 - Fechar tocando fora (no fundo escuro) é `closeOnBackdrop` (`src/lib/util.js`): só fecha se o toque
@@ -962,16 +1000,19 @@ rótulo, os valores e a ficha)
 - Para ver um PDF: `tools/ver-pdf.ps1` desenha as páginas em PNG, com o leitor do Windows. Para
   conferir com outro leitor, e como sai na impressão, o pdf.js numa página (`getOptionalContentConfig({
   intent: 'print' })`). `toPdf` roda no Node: `face` e `paper` trocam de onde vêm as letras e o papel.
-- Alertas do Guardião, ficha, níveis de sucesso e PDF: `node --test tests/alertas.test.js tests/ficha.test.js
-  tests/niveis.test.js tests/pdf.test.js` (na pasta do projeto; o Node 24 lê os arquivos do app como módulos sem precisar de
+- Alertas do Guardião, ficha, níveis de sucesso, armas e PDF: `node --test tests/alertas.test.js
+  tests/ficha.test.js tests/niveis.test.js tests/armas.test.js tests/pdf.test.js` (na pasta do projeto; o Node 24 lê os arquivos do app como módulos sem precisar de
   package.json, mas não aceita só a pasta `tests/`: liste os arquivos). Para testar o "Salvar em
   arquivo" e o "Salvar em PDF" no navegador sem baixar nada, troque `HTMLAnchorElement.prototype.click` por uma função que guarda o `href`; para o "Abrir
   arquivo", ponha um `File` no `#charFile` com um `DataTransfer` e dispare `change`. No navegador: uma aba com `?aba` cria
   a mesa (Guardião) e outras com `?aba` entram; o − e o + respondem a `click()` (o `holdRepeat` aceita
   o clique sem `detail`), e o `confirm` do "Tirar alguém" pode ser trocado por `() => true`.
-- Um teste da ficha sem esperar a física: com a ficha aberta, `click()` em `[data-roll="skill:spot"]` e
-  depois `__dados.showResult([90, 7], { id: 'normal' }, __dados.roomPanel.take(), __dados.test)` (fora de
-  uma mesa, `take()` devolve null).
+- Um teste da ficha sem esperar a física: com a ficha aberta, `click()` em `[data-roll="skill:spot"]` (ou
+  `weapon:w1`, `damage:w1`) e depois `__dados.showResult([90, 7], { id: 'normal' }, __dados.roomPanel.take(),
+  __dados.test)` (fora de uma mesa, `take()` devolve null; no dano, um número para cada dado da fórmula).
+- Vários navegadores de teste ao mesmo tempo, cada um comandado pela porta de depuração: deixe o Chrome escolher
+  a porta (`--remote-debugging-port=0`, e ela fica no arquivo `DevToolsActivePort`, dentro do perfil). Com a
+  porta sorteada pelo script, dois às vezes caíam na mesma, e um comandava a página do outro.
 - Um arquivo do app recusado (`ERR_CONNECTION_REFUSED`) com vários navegadores abrindo juntos era a fila do
   servidor de testes (5 pedidos, o padrão do Python; no Windows, o resto é recusado): desde o `teste 28`, 128.
 - O teclado do celular na ficha, no computador: redefina `visualViewport.height` (com um `get` que
@@ -996,9 +1037,9 @@ rótulo, os valores e a ficha)
   10/12/2026). Como no Arkham, só os termos e os números das regras, com textos e visual próprios: os
   jogos têm donos. É por isso que o nome novo do app precisa servir para qualquer jogo (veja "O nome
   do app", em "Estado atual").
-- **Nível de sucesso**: em teste na 1.8, com a ficha (veja "Testes pela ficha"). Depois, talvez: as armas (o
-  ataque e o dano, o segundo envio da fase 5), a evolução guiada no fim da aventura, gastar Sorte num teste que
-  falhou por pouco e comparar um teste resistido.
+- **Nível de sucesso**: em teste na 1.8, com a ficha (veja "Testes pela ficha" e "As armas pela ficha"). Depois,
+  talvez: a evolução guiada no fim da aventura, gastar Sorte num teste que falhou por pouco e comparar um teste
+  resistido.
 - **Mesa compartilhada**: virou a etapa atual (veja "Estado atual" e
   `docs/plano-mesa-compartilhada.md`). A mesa ritual 3D ficou arquivada em 14/11/2026, e as ideias
   sem prioridade (rolagem de grupo, teste de Sanidade guiado, Sorte do grupo…) estão em "Etapa

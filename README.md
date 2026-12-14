@@ -107,8 +107,9 @@ plano completo está em `docs/plano-mesa-compartilhada.md`).
 - **Rótulo**: antes de lançar, toque em **Rótulo** (perto da bandeja) e escreva para que é a
   rolagem, como "Furtividade". Ele vai junto com a próxima rolagem e depois se apaga. Os últimos
   usados ficam guardados no aparelho, para escolher com um toque.
-- **Testes pela ficha** (versão 1.8, no endereço de teste): o nome da perícia vai como rótulo, com o nível
-  de sucesso, que aparece no aviso e no histórico de todos. O valor da perícia nunca vai para a mesa.
+- **Testes pela ficha** (versão 1.8, no endereço de teste): o nome da perícia, ou o da arma, vai como rótulo,
+  com o nível de sucesso, que aparece no aviso e no histórico de todos. O valor da perícia nunca vai para a
+  mesa.
 - **Valores do investigador (PV, SAN, Sorte e PM):** o botão perto da bandeja mostra os dois
   primeiros (**PV 9 · SAN 55**) e abre a folha com os quatro; na primeira vez com um investigador,
   ela já abre sozinha ao entrar na mesa.
@@ -182,7 +183,8 @@ sai normalmente.
   nome livre, já com o valor inicial.
 - **Armas** (na frente, antes das perícias): o **Desarmado** já vem pronto; as outras são escritas à mão
   (nome, perícia, dano, alcance, ataques, munição e defeito). O valor, a metade e o quinto são os da
-  perícia que a arma usa. No dano, **DX** é o Dano Extra: em `1d8 + DX`, o app mostra a conta pronta.
+  perícia que a arma usa. No dano, **DX** é o Dano Extra: em `1d8 + DX`, o app mostra a conta pronta. Na
+  versão 1.8, cada arma tem os botões **Ataque** e **Dano** (veja "Atacar com uma arma").
 - **Verso:** os dez campos dos antecedentes, o equipamento (um item por linha) e o dinheiro. O nível de
   gastos, o dinheiro e o patrimônio do começo saem do Nível de Crédito e da época e aparecem apagados;
   quando mudarem no jogo, é só escrever por cima.
@@ -225,6 +227,20 @@ sucesso ou fracasso, além do crítico e do desastre.
 - **O Guardião** pode fazer fichas para os personagens dele e rolar por elas em segredo. Numa rolagem
   aberta dele, o nome da ficha não vai para os jogadores.
 
+### Atacar com uma arma (versão 1.8, no endereço de teste)
+
+Cada arma da ficha, e o Desarmado, tem dois botões. **Ataque** é o teste da perícia da arma, com o nome dela na
+faixa. **Dano** põe os dados do dano na mesa, já com o Dano Extra. Depois do ataque, o botão **Dano** da própria
+faixa leva ao dano, sem abrir a ficha, e o **Ataque** volta.
+
+- **Num ataque extremo ou crítico**, o resultado lembra o dano dele: o máximo, para uma arma que bate, e o
+  máximo mais uma jogada do dano da arma, para lâmina ou bala ("1d10 + 10"). O botão **Dano** já vem com o
+  extremo escolhido e o normal ao lado: o app não sabe qual arma perfura, nem quem só está revidando.
+- **Espingardas** (`4d6/2d6/1d6`): um botão para cada distância.
+- **Defeito:** com o número escrito na arma, ou um maior, o resultado avisa que ela não dispara.
+- **O que o app não entende** (`2d6 + fogo`, metade do Dano Extra) fica fora da conta, e ele diz o quê. A
+  munição, os PV e a armadura ficam com a mesa.
+
 ## Instalar na tela inicial
 
 **Android (Chrome)**
@@ -252,7 +268,7 @@ O app tem dois endereços:
 O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita (por
 exemplo, `BadLuck · v1.7`; até a 1.6, só o número, e o nome ficava grande no alto da tela).
 No endereço de teste eles vêm em vermelho, com a palavra "teste" e o número do envio
-(`BadLuck · v1.8 · teste 29`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
+(`BadLuck · v1.8 · teste 30`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
 já chegou.
 
 **O fluxo**
@@ -382,7 +398,8 @@ O app tem duas metades que não se misturam:
 | --- | --- |
 | `theme.js` | O que o tema oferece: nome, textos, vibração e quais regras e peças ele usa (a ficha do investigador entre elas) |
 | `rules.js` | Regras de Call of Cthulhu: crítico, desastre, os níveis de sucesso dos testes pela ficha, dados de bônus e de penalidade, o 1d3, os atalhos prontos, os valores do investigador (PV, SAN, Sorte e PM) e os alertas que eles dão ao Guardião |
-| `sheet.js` | A ficha do investigador: as duas épocas, a identificação, as características, as perícias com os valores iniciais da Lista de Perícias, as armas, os antecedentes, e as contas (metade e quinto, Movimento, PV, PM, SAN, Dano Extra, Corpo, o valor de cada arma, o dinheiro do começo, pontos de perícia e os máximos dos valores da mesa) e o que se testa tocando nela |
+| `sheet.js` | A ficha do investigador: as duas épocas, a identificação, as características, as perícias com os valores iniciais da Lista de Perícias, as armas, os antecedentes, e as contas (metade e quinto, Movimento, PV, PM, SAN, Dano Extra, Corpo, o valor de cada arma, o dinheiro do começo, pontos de perícia e os máximos dos valores da mesa) e o que se rola tocando nela |
+| `damage.js` | O dano de uma arma: do texto escrito na ficha (`1d8 + DX`, `4D6/2D6/1D6`) aos dados que vão para a mesa, com o dano de um sucesso extremo e o número de defeito |
 | `sheet-file.js` | A ficha num arquivo de texto em Markdown: escrever e ler de volta (também depois de mudado num editor) |
 | `sheet-pdf.js` | A ficha em PDF, uma folha A4, frente e verso: o que vai em cada lugar, as cores e as letras |
 | `paper.js` | O papel antigo da ficha: as fibras, as manchas e a marca de xícara, pintadas na primeira vez que ela abre, e a folha inteira para o PDF |
@@ -420,8 +437,8 @@ O restante:
   tools/icones.ps1`). O do Android (`icon-maskable-512.png`) leva a logo menor, para o anel de runas
   caber no recorte redondo, e `preview.jpg` é a imagem leve da prévia dos links (o convite da mesa
   no Discord e no WhatsApp).
-- `src/main.js`: liga as peças (toque, escolha dos dados, fórmula, atalhos, o teste escolhido na ficha,
-  resultado) e decide quando a mesa 3D é desenhada: a cada quadro quando está à vista, mais devagar com
+- `src/main.js`: liga as peças (toque, escolha dos dados, fórmula, atalhos, o teste ou a arma que veio da
+  ficha, resultado) e decide quando a mesa 3D é desenhada: a cada quadro quando está à vista, mais devagar com
   uma folha por cima, e nada atrás da ficha, no celular.
 - `src/room-panel.js`: o botão "Mesa" e o painel da mesa compartilhada (criar, entrar, quem está
   na mesa, convite, sair; gaveta no celular, ao lado no PC), quem vê cada rolagem (aberta, privada
@@ -433,11 +450,11 @@ O restante:
 - `src/room-alerts.js`: os alertas do Guardião: o aviso no alto da tela, o destaque na lista e o
   registro no histórico, guardados no aparelho dele.
 - `src/character-sheet.js`: o botão "Ficha" e a tela da ficha do investigador (as contas e o arquivo
-  são do tema), guardada no aparelho junto com os valores, o que ela muda nos valores da mesa, e os
-  nomes que se tocam para rolar um teste.
+  são do tema), guardada no aparelho junto com os valores, o que ela muda nos valores da mesa, e o que se
+  toca nela para rolar: os nomes e os botões das armas.
 - `tests/`: testes sem navegador, dos alertas (`alertas.test.js`), da ficha (`ficha.test.js`), dos níveis
-  de sucesso (`niveis.test.js`) e do PDF (`pdf.test.js`): `node --test tests/alertas.test.js
-  tests/ficha.test.js tests/niveis.test.js tests/pdf.test.js`.
+  de sucesso (`niveis.test.js`), das armas (`armas.test.js`) e do PDF (`pdf.test.js`): `node --test
+  tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js tests/armas.test.js tests/pdf.test.js`.
 - `src/app.css`: posição dos elementos na tela.
 - `src/themes/index.js`: a lista de temas (hoje só "arkham").
 - `src/lib/`: ferramentas pequenas usadas em todo o app, entre elas o gerador de PDF (`pdf.js`), que
@@ -475,8 +492,11 @@ mudar: valem para qualquer tema. O que é de cada jogo fica no `rules.js` do tem
 - `tests`: os testes rolados pela ficha (um tema com `sheet` precisa dele). `levels(teste)` são os números
   mostrados ao lado do valor; `outcome(total, teste, opção)`, o nível que saiu (`kind`: `'critical'`,
   `'success'`, `'failure'` ou `'fumble'`, que dá a cor e o som; `label`, o nome na tela; `hint`, um
-  lembrete; `earns`, se marca a evolução); `read(nota)` reconhece o nível escrito na nota de uma rolagem
-  da mesa. O teste é o que `testOf` (em `sheet.js`) diz do nome tocado: `{ name, value, check, plain }`.
+  lembrete para a mesa toda; `aside`, um que não vai numa rolagem aberta do Guardião; `next`, o que rolar
+  depois; `earns`, se marca a evolução); `read(nota)` reconhece o nível escrito na nota de uma rolagem
+  da mesa. O teste é o que `testOf` (em `sheet.js`) diz do nome tocado: `{ name, value, check, plain }`. Ele
+  pode ter também `next` (`{ id, name }`, o botão que leva a outra rolagem), e uma rolagem que não é um teste,
+  como o dano de uma arma, traz `formula` no lugar do valor.
 
 ### Rolagens especiais: bônus, penalidade, vantagem…
 
@@ -532,6 +552,6 @@ Depois de mexer no começo do `index.html` ou no `sw.js`, rode `node tools/prime
 minutos; precisa do Chrome e de internet, e não de um servidor ligado): ele abre o app como uma pessoa nova,
 com a internet travando de vários jeitos, e confere se ele abre e se uma versão nova chega como deve.
 
-Os alertas do Guardião, a ficha, os níveis de sucesso e o PDF têm testes que rodam sem navegador, com o
-Node.js: `node --test tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js tests/pdf.test.js` (é
-preciso listar os arquivos: o Node não aceita só a pasta).
+Os alertas do Guardião, a ficha, os níveis de sucesso, as armas e o PDF têm testes que rodam sem navegador,
+com o Node.js: `node --test tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js
+tests/armas.test.js tests/pdf.test.js` (é preciso listar os arquivos: o Node não aceita só a pasta).

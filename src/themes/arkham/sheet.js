@@ -8,6 +8,8 @@
 // (counters, em rules.js), guardados ao lado dela. A ficha diz o máximo de cada um e o valor com que
 // ele começa; a Sorte, como na ficha de papel, é escrita direto (ela é o próprio valor atual).
 
+import { damageRolls, malfunctionAt, hasDice } from './damage.js';
+
 export const ERAS = [
   { id: '1920', name: 'Década de 1920', title: 'Investigador dos anos 1920' },
   { id: 'moderna', name: 'Era Moderna', title: 'Investigador da Era Moderna' }
@@ -133,7 +135,7 @@ export const OCCUPATION = [
 ];
 
 // As armas. Os campos são os da ficha do livro; o valor, a metade e o quinto vêm da perícia escolhida. O
-// Desarmado é de todo mundo, não fica guardado e usa Lutar (Briga). DX, no dano, é o Dano Extra.
+// Desarmado é de todo mundo, não fica guardado e usa Lutar (Briga); blunt: não perfura. DX, no dano, é o Dano Extra.
 export const WEAPON = [
   { id: 'name', name: 'Arma', max: 30 },
   { id: 'skill', name: 'Perícia', max: 45 },
@@ -143,7 +145,7 @@ export const WEAPON = [
   { id: 'ammo', name: 'Munição', max: 12 },
   { id: 'malfunction', name: 'Defeito', max: 10 }
 ];
-export const UNARMED = { name: 'Desarmado', skill: 'Lutar (Briga)', damage: '1d3 + DX', attacks: '1' };
+export const UNARMED = { name: 'Desarmado', skill: 'Lutar (Briga)', damage: '1d3 + DX', attacks: '1', blunt: true };
 
 // O verso da ficha. Os antecedentes, na ordem da ficha do livro (a coluna da esquerda, depois a da
 // direita). hint: o que escrever, em palavras nossas. Os quatro últimos são os que o jogo preenche.
@@ -308,23 +310,67 @@ export function skillRows(sheet) {
   return rows;
 }
 
-// O que se testa tocando no nome, na ficha: uma perícia ('skill:spot', ou 'extra:x1' numa a mais), uma
-// característica ('char:str'), ou a SAN e a Sorte ('cur:san', 'cur:luck'), pelo valor atual. Devolve { name,
-// value, check, plain }: value null enquanto não há um valor; check, a caixinha da evolução (undefined em quem
-// não tem); plain, sem sólido nem extremo (veja tests, em rules.js). null: a ficha não tem, ou não tem mais.
+// O que se rola tocando na ficha: uma perícia ('skill:spot', ou 'extra:x1' numa a mais), uma característica
+// ('char:str'), a SAN e a Sorte ('cur:san', 'cur:luck'), pelo valor atual, o ataque de uma arma ('weapon:w1') e o
+// dano dela ('damage:w1'). Num teste, devolve { name, value, check, plain }: value null enquanto não há um valor;
+// check, a caixinha da evolução (undefined em quem não tem); plain, sem sólido nem extremo (veja tests, em
+// rules.js). As armas, em weaponRoll. null: a ficha não tem, ou não tem mais.
 const POOL_TESTS = { san: 'Sanidade', luck: 'Sorte' };
 export function testOf(sheet, counters, id) {
-  const [kind, key] = id.split(':');
+  const [kind, key, at] = id.split(':');
   if (kind === 'cur') return POOL_TESTS[key] ? { name: POOL_TESTS[key], value: counters?.[key]?.cur ?? null, plain: true } : null;
   if (kind === 'char') {
     const c = CHARACTERISTICS.find(x => x.id === key);
     return c ? { name: c.name, value: sheet.chars[key] ?? null } : null;
   }
+  if (kind === 'weapon' || kind === 'damage') return weaponRoll(sheet, kind, key, at);
   const row = skillRows(sheet).find(r => (kind === 'skill' ? r.skill : r.extra)?.id === key);
   if (!row) return null;
   const test = { name: row.name, value: valueOf(row.entry, row.base) };
   if (!(row.skill || row.extra).noCheck) test.check = !!row.entry?.check;
   return test;
+}
+
+// O ataque e o dano de uma arma ('unarmed' é o Desarmado). Um leva ao outro: next é { id, name }.
+// O ataque é o teste da perícia dela: { name, value, check, marks, malfunction, harm, next }. A caixinha é a da
+// perícia (marks: 'skill:brawl'); malfunction, o número de "Defeito"; harm, o dano de um sucesso extremo:
+// { max, pierce, next }, em que pierce é a conta com lâmina ou bala, e next, o que rolar depois.
+// O dano não é um teste: { name, part, formula, rest, choices, next }. formula: os dados que vão para a mesa;
+// rest: o que ficou fora da conta; choices: as opções, quando há mais de uma, [{ id, name, formula, on }]: as
+// distâncias de uma espingarda ('damage:w1:2') ou, depois de um sucesso extremo, o dano normal e o extremo
+// ('damage:w1:normal' e 'damage:w1:extreme'). value null: falta a perícia, ou não há o que rolar (missing diz qual).
+function weaponRoll(sheet, kind, key, at) {
+  const weapon = key === 'unarmed' ? UNARMED : sheet.weapons.find(w => w.id === key);
+  if (!weapon) return null;
+  const name = weapon.name || weapon.skill || 'Arma', attack = `weapon:${key}`, damage = `damage:${key}`;
+  const rolls = damageRolls(weapon.damage, derived(sheet).damage), [first] = rolls;
+  const pierce = rolls.length === 1 && !weapon.blunt ? first.pierce : null, value = weaponValue(sheet, weapon);
+
+  if (kind === 'weapon') {
+    const test = { name, value }, row = skillRows(sheet).find(r => r.name === weapon.skill), item = row && (row.skill || row.extra);
+    if (value === null) return { ...test, missing: 'skill' };
+    if (item && !item.noCheck) Object.assign(test, { check: !!row.entry?.check, marks: `${row.skill ? 'skill' : 'extra'}:${item.id}` });
+    const bad = malfunctionAt(weapon.malfunction);
+    if (bad) test.malfunction = bad;
+    if (first) {
+      test.next = { id: damage, name: 'Dano' };
+      const max = rolls.map(r => r.max).join('/') + (first.rest ? ` + ${first.rest}` : '');
+      test.harm = { max, pierce, next: pierce ? `${damage}:extreme` : damage };
+    }
+    return test;
+  }
+
+  if (!first) return { name, part: 'dano', value: null, missing: hasDice(weapon.damage) ? 'fit' : 'dice' };
+  const extreme = !!pierce && at === 'extreme', after = !!pierce && (extreme || at === 'normal');
+  const now = rolls[after ? 0 : Number(at)] || first, roll = { name, part: 'dano', formula: extreme ? pierce : now.formula, rest: now.rest, choices: [] };
+  if (after) {
+    roll.choices = [{ id: `${damage}:normal`, name: 'normal', formula: first.formula, on: !extreme },
+      { id: `${damage}:extreme`, name: 'extremo', formula: pierce, on: extreme }];
+  } else if (rolls.length > 1) {
+    roll.choices = rolls.map((r, i) => ({ id: `${damage}:${i}`, name: '', formula: r.formula, on: r === now }));
+  }
+  if (value !== null) roll.next = { id: attack, name: 'Ataque' };
+  return roll;
 }
 
 // Os pontos de perícia: os de ocupação (pela fórmula escolhida), os de interesse pessoal (INT × 2) e
@@ -355,11 +401,13 @@ export function weaponSkills(sheet) {
 }
 
 // O valor de uma arma: o da perícia dela. null: a arma ainda está sem perícia, ou a perícia era uma
-// escrita à mão que saiu da ficha.
-export function weaponValue(sheet, weapon) {
-  const { here, rest } = weaponSkills(sheet);
+// escrita à mão que saiu da ficha. O terceiro, para quem já tem a lista das perícias.
+export function weaponValue(sheet, weapon, { here, rest } = weaponSkills(sheet)) {
   return [...here, ...rest].find(s => s.name === weapon.skill)?.value ?? null;
 }
+
+// O dano de uma arma tem dados (os que não cabem na mesa também contam: o toque explica)? bonus: o Dano Extra.
+export const hasDamage = (weapon, bonus) => damageRolls(weapon.damage, bonus).length > 0 || hasDice(weapon.damage);
 
 // As armas com alguma coisa escrita (uma que acabou de ser adicionada ainda está em branco).
 export const writtenWeapons = sheet => sheet.weapons.filter(w => WEAPON.some(f => w[f.id]));

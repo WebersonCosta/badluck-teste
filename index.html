@@ -113,7 +113,7 @@
     <p class="verdict-num" id="vNum"></p>
     <p class="verdict-parts" id="vParts"></p>
     <p class="verdict-note" id="vNote" hidden></p>
-    <!-- num teste da ficha: o que muda se ele era mais difícil, e a marca da evolução -->
+    <!-- num teste da ficha: o que muda se ele era mais difícil, o dano de um ataque extremo e a marca da evolução -->
     <p class="verdict-note" id="vHint" hidden></p>
     <p class="verdict-note is-mark" id="vMark" hidden>✓ marcada para evoluir</p>
   </div>
@@ -124,12 +124,13 @@
          (room-panel.js) -->
     <div class="notices" id="notices" aria-live="polite"></div>
     <p class="hint" id="hint">Preparando a mesa…</p>
-    <!-- o teste escolhido na ficha (um toque no nome de uma perícia), pronto para rolar: main.js -->
-    <div class="ready" id="ready" role="group" aria-label="Teste da ficha" hidden>
+    <!-- o que a ficha deixou pronto para rolar (o teste de uma perícia, o ataque ou o dano de uma arma): main.js -->
+    <div class="ready" id="ready" role="group" aria-label="Da ficha, pronto para rolar" hidden>
       <p class="ready-name" id="readyName"></p>
       <p class="ready-levels" id="readyLevels"></p>
       <button type="button" class="ready-mark" id="btnReadyMark" aria-label="Marcada para evoluir">evoluir</button>
-      <button type="button" class="ready-clear" id="btnReadyClear" aria-label="Deixar o teste e voltar ao d100">×</button>
+      <button type="button" class="ready-turn" id="btnReadyTurn" hidden></button>
+      <button type="button" class="ready-clear" id="btnReadyClear" aria-label="Deixar o que veio da ficha">×</button>
     </div>
     <div class="room-row" id="roomRow" hidden>
       <button type="button" class="toggle room-chip" id="btnVis">Aberta</button>

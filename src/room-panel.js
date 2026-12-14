@@ -354,14 +354,16 @@ export function createRoomPanel({
   }
 
   /* ------------------------------------------------------------ as rolagens deste aparelho */
-  // Na hora de lançar: o rótulo e quem vê esta jogada ({ label, vis, veil }, em que veil é a marca
-  // "privada" ou "secreta"); null fora de uma mesa. A próxima começa sem rótulo e com o padrão.
+  // Na hora de lançar: o rótulo e quem vê esta jogada ({ label, vis, veil, discreet }, em que veil é a marca
+  // "privada" ou "secreta"); null fora de uma mesa. A próxima começa sem rótulo e com o padrão. discreet: numa
+  // rolagem aberta do Guardião, os jogadores não recebem de quem é a ficha nem o dano da arma dela: ela pode ser
+  // de alguém que eles ainda não conhecem.
   function take() {
     if (!saved.room || joining) return null;
     const vis = visibility();
     flipped = false;
     render();
-    return { label: label.take(), vis, veil: VIS[vis].veil || '' };
+    return { label: label.take(), vis, veil: VIS[vis].veil || '', discreet: !!saved.room.guardian && vis === 'open' };
   }
 
   // A rolagem que acabou de parar, para a mesa: o que take() devolveu na hora de lançar e o
@@ -381,16 +383,16 @@ export function createRoomPanel({
     render();
   }
 
-  // O rótulo de uma rolagem: num teste, o nome dele ("Encontrar") e, se houver, o que foi escrito à mão, que
-  // fica inteiro (quem encolhe para caber é o nome do teste). De uma ficha que não é a do investigador da
-  // mesa, o nome dela vai na frente; numa rolagem aberta do Guardião, não: ela pode ser de alguém que os
-  // jogadores ainda não conhecem.
+  // O rótulo de uma rolagem: num teste, o nome dele ("Encontrar"), no dano de uma arma, "Faca · dano", e, se
+  // houver, o que foi escrito à mão, que fica inteiro (quem encolhe para caber é o nome). De uma ficha que não é a
+  // do investigador da mesa, o nome dela vai na frente (a não ser numa rolagem discreta: veja take).
   function labelOf(table, test) {
     if (!test) return table.label;
-    const named = test.who && !(saved.room.guardian && table.vis === 'open');
-    const name = Array.from(named ? `${test.who}: ${test.name}` : test.name), own = table.label ? ` · ${table.label}` : '';
-    const fits = MAX_LABEL - Array.from(own).length;
-    return (name.length > fits ? `${name.slice(0, fits - 1).join('')}…` : name.join('')) + own;
+    const name = Array.from(test.who && !table.discreet ? `${test.who}: ${test.name}` : test.name);
+    const own = table.label ? ` · ${table.label}` : '', part = test.part ? ` · ${test.part}` : '';
+    const room = tail => MAX_LABEL - Array.from(tail).length;
+    const tail = room(part + own) < 8 ? own : part + own;   // apertado, sai o "dano": os dados já mostram que não é o ataque
+    return (name.length > room(tail) ? `${name.slice(0, room(tail) - 1).join('')}…` : name.join('')) + tail;
   }
 
   // Os valores deste aparelho mudaram: vão para a mesa no máximo a cada instante, sempre os mais

@@ -32,13 +32,18 @@ const solidAt = value => Math.floor(value / 2), extremeAt = value => Math.floor(
 // O desastre olha o número de que o teste precisava: 100 é sempre desastre; de 96 a 99, só quando esse número
 // é menor que 50. Por isso, 55% num teste Difícil (que pede 27) também falha feio com 96.
 const fumbles = (total, need) => total === 100 || (total >= 96 && need < 50);
+const lines = (...parts) => parts.filter(Boolean).join('\n');
 export const tests = {
   // os números que aparecem ao lado do valor, antes de rolar
   levels: ({ value, plain }) => (plain ? [] : [{ name: 'sólido', value: solidAt(value) }, { name: 'extremo', value: extremeAt(value) }]),
   // total: o que saiu no d100; mode: a opção com que ele foi lançado (normal, bônus ou penalidade). hint: o que
-  // muda se o teste era mais difícil; earns: a perícia ganha a marca da evolução (com dado de bônus, não ganha).
+  // a mesa toda precisa saber (o que muda se o teste era mais difícil; a arma que falha); earns: a perícia ganha
+  // a marca da evolução (com dado de bônus, não ganha).
+  // No ataque de uma arma ({ malfunction, harm }: weaponRoll, em sheet.js), um sucesso extremo ou crítico traz
+  // também o dano dele: aside diz quanto, e next, o que rolar depois. A conta é a de quem ataca: quem só revida
+  // causa o dano normal.
   outcome(total, test, mode) {
-    const { value, plain } = test;
+    const { value, plain, malfunction, harm } = test;
     const level = total === 1 ? LEVELS.critical
       : fumbles(total, value) ? LEVELS.fumble
       : total > value ? LEVELS.failure
@@ -47,10 +52,13 @@ export const tests = {
       : total <= solidAt(value) ? LEVELS.solid : LEVELS.regular;
     const harder = plain || level === LEVELS.fumble ? []
       : [['Difícil', solidAt(value)], ['Extremo', extremeAt(value)]].filter(([, need]) => fumbles(total, need)).map(([name]) => name);
+    const jams = !!malfunction && total >= malfunction, best = !!harm && (level === LEVELS.critical || level === LEVELS.extreme);
     return {
       ...level,
-      hint: harder.length ? `desastre, se o teste era ${harder.join(' ou ')}` : '',
-      earns: test.check !== undefined && mode?.tone !== 'bonus' && (level.kind === 'success' || level.kind === 'critical')
+      hint: lines(harder.length && `desastre, se o teste era ${harder.join(' ou ')}`, jams && `a arma não dispara (defeito ${malfunction})`),
+      aside: best ? lines(`dano máximo: ${harm.max}`, harm.pierce && `lâmina ou bala: ${harm.pierce}`) : '',
+      next: best ? harm.next : null,
+      earns: test.check !== undefined && !jams && mode?.tone !== 'bonus' && (level.kind === 'success' || level.kind === 'critical')
     };
   },
   // o nível que veio escrito no começo da nota de uma rolagem da mesa compartilhada ("Sucesso sólido · 1 dado de bônus")

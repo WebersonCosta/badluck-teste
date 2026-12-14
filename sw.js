@@ -10,7 +10,7 @@
 // ficou lá (tools/endereco-antigo), e por isso os nomes daqui são outros.
 const TEST = self.location.pathname.toLowerCase().startsWith('/badluck-teste/');
 const PREFIX = TEST ? 'badluck-teste-v' : 'badluck-v';
-const RELEASE = 29;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
+const RELEASE = 30;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
 const CACHE = PREFIX + RELEASE;
 const APP_FILES = [
   './', 'index.html', TEST ? 'manifest-teste.webmanifest' : 'manifest.webmanifest',
@@ -24,7 +24,7 @@ const APP_FILES = [
   'src/themes/arkham/theme.js', 'src/themes/arkham/theme.css', 'src/themes/arkham/scene.js',
   'src/themes/arkham/dice-look.js', 'src/themes/arkham/audio.js', 'src/themes/arkham/rules.js',
   'src/themes/arkham/sheet.js', 'src/themes/arkham/sheet-file.js', 'src/themes/arkham/sheet-pdf.js',
-  'src/themes/arkham/paper.js',
+  'src/themes/arkham/damage.js', 'src/themes/arkham/paper.js',
   // os ícones pequenos (a aba do navegador e a tela de início do iPhone); o de 512 e o do Android só
   // servem para instalar, com internet, e pesam demais para irem em toda atualização
   'icons/icon-192.png', 'icons/apple-touch-icon.png'

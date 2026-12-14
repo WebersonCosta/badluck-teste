@@ -111,7 +111,8 @@ function putAway(d) {
 // no modo dado único, um toque troca de dado.
 let state = 'loading', current = { set: null, dice: [] }, verdictTimer = 0, leaving = [];
 let formula = formulas.single('d20'), building = false, lastKind = 'd20', swap = null;
-// test: o teste escolhido na ficha, pronto para rolar (veja showTest); testing: o da jogada em andamento
+// test: o teste, ou o dano de uma arma, escolhido na ficha, pronto para rolar (veja showTest); testing: o da
+// jogada em andamento
 let test = null, testing = null;
 const lone = f => formulas.count(f) === 1 && !f.fixed;
 
@@ -124,13 +125,26 @@ function chooseSet(set, { instant = false } = {}) {
   prefs.roll = set.id;
   prefs.die = set === D100 ? 'd100' : formula.groups[0].kind;   // o que a versão 1.0 entende, se for preciso voltar a ela
   savePrefs();
-  if (set !== D100) dropTest();   // um teste da ficha é sempre no d100
   toIdle({ instant });
 }
 
-function setFormula(f, options) {
+// Outra fórmula na mesa. O que a ficha tinha deixado pronto sai, a não ser o dano de uma arma que só ganhou mais
+// um dado ou mais um número (keep).
+function setFormula(f, { keep = false, instant = false } = {}) {
+  if (!keep || !test?.formula) dropTest();
   formula = f;
-  chooseSet(formulas.toSet(f), options);
+  chooseSet(formulas.toSet(f), { instant });
+}
+
+// Uma fórmula pronta: um atalho, uma das salvas ou o dano de uma arma. 3d6 e 2d6+6 já vêm montados; 1d3 ou 1d4
+// são um dado só, como tocar na bandeja.
+function putFormula(text, options) {
+  const f = formulas.parse(text);
+  if (!f) return;
+  building = !lone(f);
+  swap = null;
+  lastKind = f.groups[f.groups.length - 1].kind;
+  setFormula(f, options);
 }
 
 // Toque num dado da bandeja.
@@ -146,15 +160,18 @@ function tapKind(kind, ev) {
   lastKind = kind;
   if (last?.kind === kind && (ev?.detail > 1 || now - last.at < DOUBLE_TAP)) {
     building = true;   // o d100 não entra na soma: depois dele, a montagem começa só com este dado
-    return setFormula((last.before && formulas.add(last.before, kind)) || formula);
+    const sum = last.before && formulas.add(last.before, kind);
+    setFormula(sum || formula, { keep: true });
+    if (sum && last.damage) roomPanel.sheet.turn(last.damage, last.damage.id, false);   // o dano, que o primeiro toque tinha tirado, volta com mais um dado
+    return;
   }
   if (building || (current.set !== D100 && formulas.has(formula, kind))) {
     const next = formulas.add(formula, kind);
     if (!next) return flashHint(`No máximo ${MAX_DICE} dados na mesa`);
     building = true;
-    return setFormula(next);
+    return setFormula(next, { keep: true });
   }
-  swap = { kind, at: now, before: current.set === D100 ? null : formula };
+  swap = { kind, at: now, before: current.set === D100 ? null : formula, damage: test?.formula ? test : null };
   setFormula(formulas.single(kind));
 }
 
@@ -216,7 +233,7 @@ function stepFixed(delta) {
   if (next.fixed === formula.fixed) return;
   building = true;
   swap = null;
-  setFormula(next);
+  setFormula(next, { keep: true });
 }
 
 // Limpar: sai do modo montagem e volta a um dado só (o último tocado).
@@ -227,16 +244,10 @@ function clearFormula() {
   setFormula(formulas.single(lastKind));
 }
 
-// Atalho ou fórmula salva: 3d6 e 2d6+6 já vêm montados; 1d3 ou 1d4 são um dado só, como tocar na
-// bandeja (o soco com bônus de dano é o 1d3 e um toque duplo no d4).
+// Um atalho, ou uma fórmula salva.
 function useFormula(text) {
-  const f = formulas.parse(text);
-  if (!f) return;
-  building = !lone(f);
-  swap = null;
-  lastKind = f.groups[f.groups.length - 1].kind;
   closeSheet();
-  setFormula(f);
+  putFormula(text);
 }
 
 function openSheet() {
@@ -423,27 +434,52 @@ function fade(dt) {
   });
 }
 
-/* ---------------------------------------------------------------- testes da ficha */
-// Um toque num nome da ficha (uma perícia, uma característica, a SAN ou a Sorte) fecha a ficha e deixa o teste
-// pronto: o d100 na mesa e uma faixa com o nome, o valor e os números de cada nível. Bônus, penalidade, rótulo
-// e quem vê são escolhidos como sempre. O teste continua pronto depois de rolar (para forçar, ou atacar de
-// novo), até limpar no × ou escolher outros dados. Quem sabe o valor é a ficha: ela chama showTest sempre que
-// ele pode ter mudado (character-sheet.js). next: o teste, ou null; chosen: acabou de ser tocado.
+/* ---------------------------------------------------------------- testes e armas da ficha */
+// Um toque num nome da ficha (uma perícia, uma característica, a SAN, a Sorte, o ataque de uma arma) fecha a
+// ficha e deixa o teste pronto: o d100 na mesa e uma faixa com o nome, o valor e os números de cada nível. Bônus,
+// penalidade, rótulo e quem vê são escolhidos como sempre. O teste continua pronto depois de rolar (para forçar,
+// ou atacar de novo), até limpar no × ou escolher outros dados.
+// O dano de uma arma ({ part, formula, choices, rest }) é parecido: os dados dele vão para a mesa, e a faixa
+// mostra as opções, se há mais de uma. Mais um dado ou mais um número na bandeja somam ao dano; outros dados o
+// deixam. next ({ id, name }) é o botão que leva do ataque ao dano da mesma arma, e de volta.
+// Quem sabe os valores é a ficha: ela chama showTest sempre que eles podem ter mudado (character-sheet.js).
+// next: o que está pronto, ou null; chosen: acabou de ser tocado.
 function showTest(next, chosen) {
-  const strip = $('ready'), was = strip.offsetHeight;
+  const strip = $('ready'), was = strip.offsetHeight, before = test;
   test = next;
   strip.hidden = !test;
   if (test) {
-    $('readyName').replaceChildren(`${titleOf(test)} `, make('b', test.value));
-    $('readyLevels').replaceChildren(...theme.tests.levels(test).map(l => make('span', `${l.name} `, make('b', l.value))));
+    strip.classList.toggle('is-weapon', !!(test.next || test.part));
+    strip.classList.toggle('is-damage', !!test.formula);
+    $('readyName').replaceChildren(`${titleOf(test)} `, test.part ? `· ${test.part}` : make('b', test.value));
+    $('readyLevels').replaceChildren(...(test.formula ? damageOptions(test)
+      : theme.tests.levels(test).map(l => make('span', `${l.name} `, make('b', l.value)))));
     $('btnReadyMark').hidden = test.check === undefined;
     $('btnReadyMark').setAttribute('aria-pressed', String(!!test.check));
+    $('btnReadyTurn').hidden = !test.next;
+    $('btnReadyTurn').textContent = test.next?.name || '';
   }
   if (!test?.check) $('vMark').hidden = true;   // desmarcada logo depois do resultado
   if (strip.offsetHeight !== was) relayout();
-  if (!chosen) return;
-  toD100();
+  // o dano que está na mesa mudou na ficha (outros dados, ou outro Dano Extra): os dados acompanham
+  const changed = !!test?.formula && before?.key === test.key && before.id === test.id && before.formula !== test.formula
+    && current.set.name === before.formula;
+  if (!chosen && !changed) return;
+  if (test.formula) putFormula(test.formula, { keep: true });
+  else toD100();
   if (state === 'result') toIdle();   // o próximo toque na mesa já lança
+}
+// As opções do dano, uma acesa, e o que o app deixou fora da conta.
+const leftOut = t => (t.rest ? `fora da conta: ${t.rest}` : '');
+function damageOptions(t) {
+  return [...t.choices.map(c => {
+    const b = make('button', ...(c.name ? [`${c.name} `] : []), make('b', c.formula));
+    b.type = 'button';
+    b.className = 'ready-choice';
+    b.dataset.roll = c.id;
+    b.setAttribute('aria-pressed', String(c.on));
+    return b;
+  }), ...(t.rest ? [make('span', leftOut(t))] : [])];
 }
 const titleOf = t => (t.who ? `${t.who}: ${t.name}` : t.name);
 function make(tag, ...content) {
@@ -463,16 +499,24 @@ $('btnReadyMark').addEventListener('click', () => {
   audio.unlock();
   roomPanel.sheet.mark(test, !test.check);
 });
+// Do ataque para o dano, de volta, ou outra opção do dano. Com os dados rolando, não: o lance se perderia.
+function turnTo(id) {
+  audio.unlock();
+  if (test && id && state !== 'rolling') roomPanel.sheet.turn(test, id);
+}
+$('btnReadyTurn').addEventListener('click', () => turnTo(test?.next?.id));
+$('readyLevels').addEventListener('click', ev => turnTo(ev.target.closest('button')?.dataset.roll));
+const busy = on => $('ready').classList.toggle('is-busy', on);   // os dados rolando: esses botões esperam
 
 /* ---------------------------------------------------------------- resultado */
 // how: a opção com que os dados foram lançados (normal, bônus…), que decide como contar.
 // table: na mesa compartilhada, o rótulo e quem vê esta jogada (roomPanel.take); fora dela, null.
-// tried: o teste da ficha que estava pronto na hora de lançar, ou null.
+// tried: o teste, ou o dano de uma arma, que estava pronto na hora de lançar, ou null.
 function showResult(values, how = rolled, table = sharing, tried = testing) {
-  const { set } = current;
+  const { set } = current, tested = !!tried && !tried.formula;
   const result = how.combine ? how.combine(values, set) : set.combine(values);
   // com um teste, o nível de sucesso; sem, só o crítico e o desastre do tema
-  const crit = theme.critical(set.id, result), level = tried ? theme.tests.outcome(result.total, tried, how) : crit;
+  const crit = theme.critical(set.id, result), level = tested ? theme.tests.outcome(result.total, tried, how) : crit;
   const omen = level && (level.kind === 'critical' || level.kind === 'fumble') ? level.kind : null;
   $('vNum').textContent = result.text;
   showParts(result.pieces, result.detail || set.name);
@@ -480,12 +524,15 @@ function showResult(values, how = rolled, table = sharing, tried = testing) {
   note.textContent = noteText;
   note.className = 'verdict-note' + (how.tone ? ` tone-${how.tone}` : '');
   note.hidden = !noteText;
-  $('vHint').textContent = level?.hint || '';
-  $('vHint').hidden = !level?.hint;
+  // os lembretes: reminder vai também para a mesa compartilhada; aside, o dano de um ataque extremo, quase sempre
+  const reminder = (tried && !tested ? leftOut(tried) : level?.hint) || '', aside = level?.aside || '';
+  $('vHint').textContent = [reminder, aside].filter(Boolean).join('\n');
+  $('vHint').hidden = !reminder && !aside;
   // a perícia usada com sucesso ganha a marca da evolução na ficha (o aviso, só se ainda não tinha)
   $('vMark').hidden = !(level?.earns && roomPanel.sheet.mark(tried, true));
+  if (tested) roomPanel.sheet.rolled(tried, level.next);   // o botão "Dano" passa a levar ao dano deste ataque
   // o teste e o valor, o rótulo e, quando nem todos veem, a marca ("Encontrar · 60 · secreta")
-  const tag = [tried && `${titleOf(tried)} · ${tried.value}`, table?.label, table?.veil].filter(Boolean).join(' · ');
+  const tag = [tried && `${titleOf(tried)} · ${tried.part || tried.value}`, table?.label, table?.veil].filter(Boolean).join(' · ');
   $('vTag').textContent = tag;
   $('vTag').hidden = !tag;
   $('vTag').classList.toggle('is-veiled', !!table?.veil);
@@ -500,13 +547,15 @@ function showResult(values, how = rolled, table = sharing, tried = testing) {
   if (omen) audio.omen(omen);
   buzz(omen ? theme.haptics[omen] : theme.haptics.settle);
   clearTimeout(verdictTimer);
-  verdictTimer = setTimeout(toIdle, omen ? 4200 : tried ? 3800 : 3000);
+  verdictTimer = setTimeout(toIdle, aside ? 6000 : omen ? 4200 : tried ? 3800 : 3000);
   state = 'result';
+  busy(false);
   // dentro de uma mesa compartilhada, a rolagem vai para a mesa: num teste, com o nível (o crítico e o
   // desastre do 01 e do 100 cada aparelho já sabe), e nunca com o valor da perícia
   if (table) roomPanel.share(table, {
     set: set.id, total: result.total, text: result.text, detail: result.detail || set.name, pieces: result.pieces,
-    note: [tried && !crit ? level.label : '', level?.hint, how.extra ? how.name : ''].filter(Boolean).join(' · ')
+    note: [tested && !crit ? level.label : '', reminder, table.discreet ? '' : aside, how.extra ? how.name : '']
+      .filter(Boolean).join(' · ').replace(/\n/g, ' · ')
   }, tried);
 }
 
@@ -546,6 +595,7 @@ function toIdle({ instant = false } = {}) {
   hint.textContent = theme.texts.hint;
   hint.hidden = false;
   state = 'idle';
+  busy(false);
   arrange({ instant });
 }
 
@@ -557,6 +607,7 @@ canvas.addEventListener('pointerdown', ev => {
     hint.hidden = true;
     buzz(theme.haptics.throw);
     state = 'rolling';
+    busy(true);
     // a jogada leva a opção escolhida, e a escolha volta para a normal (ninguém esquece o bônus ligado);
     // na mesa compartilhada, o rótulo e quem vê também vão com ela e voltam ao padrão
     rolled = mode;
@@ -677,7 +728,7 @@ document.documentElement.dataset.open = '';
 // Atalho só para testes no computador (localhost): permite simular resultados e opções.
 if (location.hostname === 'localhost') {
   window.__dados = {
-    showResult, chooseSet, setFormula, tapKind, pickD100, chooseMode, stepFixed, clearFormula, useFormula,
+    showResult, chooseSet, setFormula, putFormula, tapKind, pickD100, chooseMode, stepFixed, clearFormula, useFormula,
     formulas, tick, table, stage, theme, THREE, D100, roomPanel, showTest,
     get current() { return current; }, get state() { return state; }, get mode() { return mode; }, get test() { return test; },
     get formula() { return formula; }, get building() { return building; }, get leaving() { return leaving; }
