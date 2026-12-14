@@ -414,7 +414,8 @@ mesa adapta. Virou a regra do projeto para tudo o que mexe com regras: **o app c
 decide é a mesa.** Ele não pergunta a dificuldade, não bloqueia nada, e tudo o que faz sozinho se desfaz com um
 toque.
 
-**O que ficou combinado.**
+**A proposta** (explicada a Weberson em 13/12/2026 e começada com o ajuste acima; as escolhas pequenas ainda
+esperam o teste no celular)
 
 - Tocar no nome de uma perícia fecha a ficha e deixa o d100 pronto; bônus, penalidade e quem vê são
   escolhidos como sempre, e quem joga lança tocando na mesa.
