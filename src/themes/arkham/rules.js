@@ -3,13 +3,59 @@
 
 const pad2 = v => String(v).padStart(2, '0');
 
-// Crítico e desastre: valem só no d100 e olham o resultado final. 01 é sucesso crítico, 100 é desastre.
+// Os níveis de um teste, com os nomes do livro (capítulo 5, "Sistema de Regras"). kind é o que o app entende,
+// em qualquer tema: crítico, sucesso, fracasso ou desastre.
+const LEVELS = {
+  critical: { kind: 'critical', label: 'Sucesso crítico' },
+  extreme: { kind: 'success', label: 'Sucesso extremo' },
+  solid: { kind: 'success', label: 'Sucesso sólido' },
+  regular: { kind: 'success', label: 'Sucesso regular' },
+  success: { kind: 'success', label: 'Sucesso' },   // a SAN e a Sorte, que não têm sólido nem extremo
+  failure: { kind: 'failure', label: 'Fracasso' },
+  fumble: { kind: 'fumble', label: 'Desastre' }
+};
+
+// Crítico e desastre de um d100 rolado sem um teste da ficha: olham só o resultado final. 01 é sucesso
+// crítico, 100 é desastre.
 export function critical(setId, result) {
   if (setId !== 'd100') return null;
-  if (result.total === 1) return { kind: 'critical', label: 'Sucesso crítico' };
-  if (result.total === 100) return { kind: 'fumble', label: 'Desastre' };
+  if (result.total === 1) return LEVELS.critical;
+  if (result.total === 100) return LEVELS.fumble;
   return null;
 }
+
+// Um teste é o d100 contra um valor da ficha: { value, plain, check } (testOf, em sheet.js). plain: sem
+// sólido nem extremo; check: a caixinha da evolução (undefined em quem não tem).
+// O app diz o nível que saiu e para por aí. A dificuldade que o Guardião pediu (Regular, Difícil ou
+// Extremo), forçar o teste, gastar Sorte e qualquer combinação da mesa ficam com a mesa, por voz.
+const solidAt = value => Math.floor(value / 2), extremeAt = value => Math.floor(value / 5);
+// O desastre olha o número de que o teste precisava: 100 é sempre desastre; de 96 a 99, só quando esse número
+// é menor que 50. Por isso, 55% num teste Difícil (que pede 27) também falha feio com 96.
+const fumbles = (total, need) => total === 100 || (total >= 96 && need < 50);
+export const tests = {
+  // os números que aparecem ao lado do valor, antes de rolar
+  levels: ({ value, plain }) => (plain ? [] : [{ name: 'sólido', value: solidAt(value) }, { name: 'extremo', value: extremeAt(value) }]),
+  // total: o que saiu no d100; mode: a opção com que ele foi lançado (normal, bônus ou penalidade). hint: o que
+  // muda se o teste era mais difícil; earns: a perícia ganha a marca da evolução (com dado de bônus, não ganha).
+  outcome(total, test, mode) {
+    const { value, plain } = test;
+    const level = total === 1 ? LEVELS.critical
+      : fumbles(total, value) ? LEVELS.fumble
+      : total > value ? LEVELS.failure
+      : plain ? LEVELS.success
+      : total <= extremeAt(value) ? LEVELS.extreme
+      : total <= solidAt(value) ? LEVELS.solid : LEVELS.regular;
+    const harder = plain || level === LEVELS.fumble ? []
+      : [['Difícil', solidAt(value)], ['Extremo', extremeAt(value)]].filter(([, need]) => fumbles(total, need)).map(([name]) => name);
+    return {
+      ...level,
+      hint: harder.length ? `desastre, se o teste era ${harder.join(' ou ')}` : '',
+      earns: test.check !== undefined && mode?.tone !== 'bonus' && (level.kind === 'success' || level.kind === 'critical')
+    };
+  },
+  // o nível que veio escrito no começo da nota de uma rolagem da mesa compartilhada ("Sucesso sólido · 1 dado de bônus")
+  read: note => Object.values(LEVELS).find(l => l.label === String(note ?? '').split(' · ')[0]) || null
+};
 
 // Dados de bônus e de penalidade: dezenas a mais, lançadas junto com o d100. Cada dezena é somada à
 // mesma unidade; o bônus fica com o menor resultado e a penalidade com o maior. Como "00" com

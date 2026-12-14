@@ -9,9 +9,9 @@ const NOTICE_MS = 5000;    // quanto tempo o aviso fica perto da bandeja
 const MAX_NOTICES = 3;     // vários de uma vez (todos rolando Sanidade, por exemplo) ficam empilhados
 
 // list: a lista do histórico; empty: o aviso de lista vazia; notices: onde os avisos aparecem.
-// critical: a regra do tema (crítico e desastre); nameOf: como se escreve o que foi rolado ('2d6+6'
-// vira '2d6 + 6').
-export function createRoomLog({ list, empty, notices, texts, critical, nameOf }) {
+// critical: a regra do tema (crítico e desastre); levelIn: o nível de sucesso que um teste da ficha traz na
+// nota; nameOf: como se escreve o que foi rolado ('2d6+6' vira '2d6 + 6').
+export function createRoomLog({ list, empty, notices, texts, critical, levelIn = () => null, nameOf }) {
   // waiting: as rolagens deste aparelho que a mesa ainda não confirmou; held: o aviso que fica;
   // notes: os alertas do Guardião ({ id, at, after, title, lines }: after é a última rolagem que
   // tinha chegado, para o alerta ficar no lugar certo entre elas); deleteNote: o "Apagar" de cada um
@@ -30,11 +30,13 @@ export function createRoomLog({ list, empty, notices, texts, critical, nameOf })
   const hidden = roll => !Number.isInteger(roll.total);   // o sinal de suspense: não traz o número
   const VEIL = { private: 'privada', secret: 'secreta' };   // as que nem todos veem
   const secretly = roll => (roll.vis === 'secret' ? 'rolou em segredo' : `rolou só para o ${texts.guardian}`);
-  const crit = roll => (hidden(roll) ? null : critical(roll.set, roll));
+  // o nível de um teste da ficha, que veio no começo da nota; senão, o crítico e o desastre do tema
+  const level = roll => (hidden(roll) ? null : levelIn(roll.note) || critical(roll.set, roll));
+  const isTest = roll => !hidden(roll) && !!levelIn(roll.note);
   const time = at => new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const kind = roll => {
-    const c = crit(roll);
-    return (c ? ` is-${c.kind}` : '') + (hidden(roll) ? ' is-hidden' : '') + (VEIL[roll.vis] ? ' is-veiled' : '');
+    const l = level(roll);
+    return (l ? ` is-${l.kind}` : '') + (hidden(roll) ? ' is-hidden' : '') + (VEIL[roll.vis] ? ' is-veiled' : '');
   };
 
   // Uma rolagem no histórico: o número à esquerda; ao lado, quem rolou e o rótulo, e embaixo o que
@@ -60,15 +62,16 @@ export function createRoomLog({ list, empty, notices, texts, critical, nameOf })
     if (hidden(roll)) {
       bottom.textContent = secretly(roll);
     } else {
-      const name = nameOf(roll.set);
-      bottom.append([name, roll.note].filter(Boolean).join(' · '));
+      const name = nameOf(roll.set), l = level(roll), inNote = isTest(roll);
+      bottom.append(name);
+      if (inNote) bottom.append(' · ', el('span', 'roll-crit', l.label), roll.note.slice(l.label.length));
+      else if (roll.note) bottom.append(` · ${roll.note}`);
       if (roll.pieces) {
         bottom.append(' ·', ...roll.pieces.flatMap(p => [' ', el(p.dropped ? 's' : 'span', '', p.text)]));
       } else if (roll.detail && roll.detail !== name) {
         bottom.append(` · ${roll.detail}`);
       }
-      const c = crit(roll);
-      if (c) bottom.append(' · ', el('span', 'roll-crit', c.label));
+      if (l && !inNote) bottom.append(' · ', el('span', 'roll-crit', l.label));
     }
     const text = el('div', 'roll-text');
     text.append(top, bottom);
@@ -106,14 +109,17 @@ export function createRoomLog({ list, empty, notices, texts, critical, nameOf })
     empty.hidden = rolls.length + waiting.length + notes.length > 0;
   }
 
-  // O aviso perto da bandeja: quem rolou, o rótulo (ou o que foi rolado) e o número. O sinal de
-  // suspense diz só quem rolou ("Ana rolou só para o Guardião"), com um "?" no lugar do número.
+  // O aviso perto da bandeja: quem rolou, o rótulo (ou o que foi rolado), o número e, se houver, o nível
+  // ou o crítico. O sinal de suspense diz só quem rolou ("Ana rolou só para o Guardião"), com um "?" no
+  // lugar do número.
   function notice(roll) {
     const p = el('p', 'notice' + kind(roll));
     const text = hidden(roll)
       ? `${who(roll.seat)} ${secretly(roll)}`
       : [who(roll.seat), roll.label || nameOf(roll.set), VEIL[roll.vis]].filter(Boolean).join(' · ');
-    p.append(el('span', '', text), el('b', '', hidden(roll) ? '?' : roll.text));
+    const said = el('span', '', text), l = level(roll);
+    if (l) said.append(el('small', '', l.label));
+    p.append(said, el('b', '', hidden(roll) ? '?' : roll.text));
     notices.insertBefore(p, held);   // o aviso que fica continua embaixo, perto da bandeja
     const passing = () => notices.querySelectorAll('.notice:not(.is-held)');
     while (passing().length > MAX_NOTICES) passing()[0].remove();

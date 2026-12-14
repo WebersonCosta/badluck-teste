@@ -20,9 +20,12 @@ abaixo vale mais que a lista de fases original). **A fase 3, o painel do Guardi�
 atualizada** (veja o fim do arquivo).
 
 Em 10/12/2026, Weberson decidiu a fase 4: em vez de carregar uma ficha pronta em Markdown, a ficha é
-criada dentro do app, num formulário com as contas feitas, salva e aberta em arquivo Markdown. **Os dois
-envios estão no endereço de teste ("teste 19" e "teste 25")**; veja "Fase 4: a ficha do investigador",
-no fim do arquivo.
+criada dentro do app, num formulário com as contas feitas, salva e aberta em arquivo Markdown (e em PDF).
+**Foi publicada na versão 1.7, em 13/12/2026**; veja "Fase 4: a ficha do investigador", no fim do arquivo.
+
+Em 14/12/2026, com o capítulo de regras do livro, começou a fase 5: tocar na ficha para rolar um teste, com o
+nível de sucesso. O primeiro envio está **no endereço de teste** ("teste 28"); veja "Fase 5: os testes pela
+ficha", no fim do arquivo.
 
 ## Prioridades depois da primeira sessão (14/11/2026)
 
@@ -39,7 +42,8 @@ sala) já foram feitas, aqui eles viram as fases 3 a 7:
    visualizar. (Mudou em 10/12/2026: a ficha é criada no app, e os contadores já saem dela; veja
    "Fase 4", no fim do arquivo.)
 5. **Ficha, segundo degrau:** perícias tocáveis com nível de sucesso e contadores ligados à tabela
-   "Valores derivados" da ficha em Markdown.
+   "Valores derivados" da ficha em Markdown. (Os contadores já saem da ficha desde a fase 4. As perícias
+   tocáveis estão em teste desde 14/12/2026; veja "Fase 5", no fim do arquivo.)
 6. **Documentos e pistas:** o Guardião carrega imagens (mapas, cartas, fotos) e revela para todos ou
    para jogadores específicos, usando a visibilidade que já existe; com um "apontar" num ponto da
    imagem.
@@ -51,9 +55,9 @@ de rolagens foi suficiente.
 
 **Ideias para o futuro, sem prioridade:** pedido de rolagem secreto do Guardião para um jogador;
 rolagem de grupo; rolar em segredo por um jogador com nível de sucesso (depende da ficha); teste de
-Sanidade guiado; Sorte do grupo (rola quem tem a menor Sorte); NPCs salvos para rolagens secretas;
-referência rápida de regras escrita com texto próprio; criação guiada de personagem; outros temas e
-sistemas.
+Sanidade guiado; Sorte do grupo (rola quem tem a menor Sorte); NPCs salvos para rolagens secretas (desde a
+fase 5, o Guardião já pode fazer fichas para eles e rolar por elas); referência rápida de regras escrita com
+texto próprio; criação guiada de personagem; outros temas e sistemas.
 
 ## Sala e entrada
 
@@ -401,3 +405,54 @@ feitas, como no PDF, preenchido digitando, e não com as rolagens.
 - **Ficaram de fora** o quadro dos companheiros investigadores e as referências rápidas (o resumo das
   regras é texto do livro; a "referência rápida de regras com texto próprio" continua nas ideias).
 - O arquivo em Markdown e o PDF têm tudo isso. No PDF, sobram linhas em branco, para escrever à mão.
+
+## Fase 5: os testes pela ficha (14/12/2026)
+
+**O critério, dito por Weberson.** Ao mandar as páginas do capítulo 5 do livro ("Sistema de Regras") como
+referência, Weberson avisou que o app não precisa ser rígido com as regras: muitas se acertam com o mestre, e a
+mesa adapta. Virou a regra do projeto para tudo o que mexe com regras: **o app calcula e informa, e quem
+decide é a mesa.** Ele não pergunta a dificuldade, não bloqueia nada, e tudo o que faz sozinho se desfaz com um
+toque.
+
+**O que ficou combinado.**
+
+- Tocar no nome de uma perícia fecha a ficha e deixa o d100 pronto; bônus, penalidade e quem vê são
+  escolhidos como sempre, e quem joga lança tocando na mesa.
+- **Primeiro envio:** as perícias, as características, a SAN e a Sorte (estas duas sem sólido nem extremo).
+  **Segundo envio:** as armas (o ataque e o dano).
+- Na mesa, os outros veem o nome da perícia, o número e o nível, e **nunca o valor**.
+- Num sucesso, o app marca a caixinha da evolução, e quem joga pode desmarcar.
+- O Guardião pode fazer fichas para os personagens dele e rolar por elas em segredo.
+- Ficam por voz: a dificuldade pedida, forçar o teste, gastar Sorte, testes resistidos e combinados.
+
+**As regras usadas** (conferidas nas páginas do livro, com os nomes da edição brasileira)
+
+- As dificuldades são Regular, Difícil e Extremo. Os resultados: Sucesso crítico (01), extremo (até um
+  quinto), **sólido** (até a metade), regular (até o valor), **Fracasso** e Desastre. "Difícil" é a
+  dificuldade; "sólido", o sucesso que passa nela.
+- O desastre olha o número de que o teste precisava: 100 sempre; de 96 a 99, quando esse número é menor que
+  50. Como o app não sabe a dificuldade, ele usa o valor inteiro e, de 96 a 99 com valor 50 ou mais, lembra:
+  "desastre, se o teste era Difícil ou Extremo".
+- A perícia usada com sucesso ganha a marca da evolução, mas não com dado de bônus; num teste resistido, só
+  quem venceu. O Mythos de Cthulhu e o Nível de Crédito nunca têm a marca.
+- Teste de Ideia = INT; teste de Saber = EDU.
+
+**Como foi feito** (envio "teste 28")
+
+- Os níveis são do tema (`tests`, em `src/themes/arkham/rules.js`), e o que se testa também (`testOf`, em
+  `sheet.js`). A ficha (`src/character-sheet.js`) guarda qual é o teste pronto e lê o valor na hora; a faixa
+  acima da bandeja e o resultado são de `src/main.js`.
+- O teste continua pronto depois de rolar, para forçar ou atacar de novo, e a caixinha da evolução aparece
+  também na faixa.
+- **O servidor da mesa não mudou.** O nome do teste vai como rótulo, e o nível, escrito no começo da nota que
+  já existia ("Sucesso sólido · 1 dado de bônus"). Quem está com a 1.7 lê o nível como texto; a 1.8 o
+  reconhece e mostra com cor.
+- O nome da ficha só vai na frente do teste quando há dúvida de quem é, e nunca numa rolagem aberta do
+  Guardião: o nome de um personagem que os jogadores ainda não conhecem não escapa.
+- Testado no computador com toques simulados, em telas de 320 px ao PC, e com quatro navegadores numa mesa de
+  verdade (a de teste), um deles com a 1.7, conferindo tudo o que chega a cada aparelho. Sem navegador:
+  `tests/niveis.test.js`.
+
+**Ideias que o capítulo trouxe, sem prioridade:** a fase de evolução guiada (no fim da aventura, 1D100 para
+cada perícia marcada e +1D10 em quem passa do valor), gastar Sorte num teste que falhou por pouco e comparar
+um teste resistido.

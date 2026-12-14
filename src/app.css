@@ -83,6 +83,45 @@ button:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; 
   animation: breathe 3.6s ease-in-out infinite;
 }
 @keyframes breathe { 0%, 100% { opacity: .45 } 50% { opacity: .95 } }
+/* O teste escolhido na ficha, pronto para rolar (main.js): o nome e o valor, os números do sólido e do
+   extremo, a marca da evolução e o × que volta ao d100 sem teste. No celular, o nome fica em cima, com a linha
+   toda para ele, e o resto embaixo; na tela larga, tudo numa linha. */
+.ready {
+  display: grid; grid-template: "name name clear" auto "levels mark clear" auto / minmax(0, 1fr) auto auto;
+  box-sizing: border-box; width: fit-content; max-width: 100%; min-height: 3.2rem; margin: 0 auto -2px;
+  background: var(--c-panel); border: 1px solid var(--c-accent); border-radius: 2px; pointer-events: auto;
+}
+.ready > p { margin: 0; }
+.ready-name { grid-area: name; align-self: end; padding: 7px 14px 0; font: 400 1.06rem/1.1 var(--font-title); letter-spacing: .02em; color: var(--c-accent); overflow-wrap: anywhere; }
+.ready-name b { font: 700 1.1rem/1 var(--font-number); letter-spacing: 0; white-space: nowrap; }
+.ready-levels { grid-area: levels; align-self: center; padding: 3px 14px 6px; font: .76rem/1.1 var(--font-ui); color: var(--c-text-dim); white-space: nowrap; }
+.ready-levels b { font: 700 .92rem/1 var(--font-number); color: var(--c-text); }
+.ready-levels span + span { margin-left: 1.1em; }
+.ready button { font: .76rem/1.1 var(--font-ui); color: var(--c-text-dim); background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+.ready .ready-clear { grid-area: clear; min-width: 2.7rem; font-size: 1.1rem; color: var(--c-text); border-left: 1px solid var(--c-line); }
+/* a marca da evolução: a mesma caixinha da ficha, com um ✓ quando marcada */
+.ready .ready-mark { grid-area: mark; align-self: stretch; display: flex; align-items: center; gap: .5em; padding: 3px 14px 6px 8px; }
+.ready-mark::before {
+  content: ''; flex: none; box-sizing: border-box; width: 1.1em; height: 1.1em; border: 1px solid currentColor; border-radius: 2px;
+  font-weight: 700; line-height: 1em; text-align: center;
+}
+.ready .ready-mark[aria-pressed="true"] { color: var(--c-bonus); }
+.ready-mark[aria-pressed="true"]::before { content: '✓'; }
+/* a SAN e a Sorte: só o nome e o valor */
+.ready:has(.ready-levels:empty) { grid-template: "name clear" 1fr / minmax(0, 1fr) auto; }
+.ready:has(.ready-levels:empty) .ready-name { align-self: center; padding-block: 7px; }
+.ready-levels:empty { display: none; }
+@media (max-width: 340px) {
+  .ready-levels span + span { margin-left: .8em; }
+  .ready .ready-clear { min-width: 2.4rem; }
+  .ready .ready-mark { padding-right: 10px; }
+}
+@media (min-width: 620px) {
+  .ready, .ready:has(.ready-levels:empty) { display: flex; align-items: stretch; min-height: 2.5rem; }
+  .ready > p { padding-block: 7px; align-self: center; }
+  .ready-levels { padding-inline: 4px 14px; }
+  .ready .ready-mark { padding: 0 14px; border-left: 1px solid var(--c-line); }
+}
 /* com a ficha aberta, nada pulsa por baixo dela: a tela do celular descansa junto com a mesa (main.js) */
 body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .room-chip) { animation-play-state: paused; }
 .tray {
@@ -168,7 +207,7 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 /* o rótulo que foi junto com a jogada, na mesa compartilhada */
 .verdict-tag {
   font-family: var(--font-ui); font-size: .78rem; letter-spacing: .22em; text-transform: uppercase;
-  color: var(--c-accent); text-shadow: 0 0 8px #000, 0 0 3px #000;
+  color: var(--c-accent); text-shadow: 0 0 8px #000, 0 0 3px #000; text-wrap: balance; overflow-wrap: anywhere;
 }
 .verdict-tag.is-veiled { color: var(--c-penalty); }   /* privada ou secreta: nem todos viram */
 .verdict-label {
@@ -179,6 +218,14 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
   font-family: var(--font-number); font-weight: 700; font-size: clamp(4.8rem, 26vw, 8.5rem); line-height: 1;
   color: var(--c-text); text-shadow: 0 0 28px rgba(0,0,0,.95), 0 0 4px #000;
 }
+/* o celular deitado: sobra pouca altura entre o alto e a bandeja; o número é menor, e o teste da ficha clareia
+   enquanto o resultado está por cima dele */
+@media (max-height: 460px) {
+  .verdict { z-index: 1; }
+  .verdict-num { font-size: 4rem; }
+  .ready { transition: opacity .3s; }
+  body:has(.verdict.show) .ready { opacity: .12; }
+}
 .verdict-parts {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .7em;
   font-family: var(--font-ui); font-size: .9rem; letter-spacing: .1em;
@@ -188,12 +235,15 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .verdict-parts s { opacity: .5; }                /* números descartados */
 .verdict-note {
   font-family: var(--font-ui); font-size: .74rem; letter-spacing: .14em; white-space: pre-line;
-  color: var(--c-text-dim); text-shadow: 0 0 8px #000;
+  color: var(--c-text-dim); text-shadow: 0 0 8px #000; text-wrap: balance;
 }
 .verdict-note.tone-bonus { color: var(--c-bonus); }
 .verdict-note.tone-penalty { color: var(--c-penalty); }
 .verdict.is-critical .verdict-num, .verdict.is-critical .verdict-label { color: var(--c-critical); }
 .verdict.is-fumble .verdict-num, .verdict.is-fumble .verdict-label { color: var(--c-fumble); }
+/* um teste da ficha: o nível de sucesso, em cima do número */
+.verdict.is-success .verdict-label, .verdict-note.is-mark { color: var(--c-bonus); }
+.verdict.is-failure .verdict-label { color: var(--c-text-dim); }
 .verdict.show > * { animation: ink .9s ease-out both; }
 .verdict.show .verdict-parts { animation-delay: .25s; }
 .verdict.show .verdict-note { animation-delay: .4s; }
@@ -399,6 +449,7 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .roll-what s { opacity: .6; }                /* números descartados */
 .roll.is-critical .roll-num, .roll.is-critical .roll-crit { color: var(--c-critical); }
 .roll.is-fumble .roll-num, .roll.is-fumble .roll-crit { color: var(--c-fumble); }
+.roll.is-success .roll-crit { color: var(--c-bonus); }
 .roll.is-hidden .roll-num { color: var(--c-text-dim); }
 .roll.is-hidden .roll-what { font-style: italic; }
 .roll.is-veiled { border-style: dashed; }   /* nem todos veem */
@@ -421,6 +472,10 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .notice b { flex: none; font: 700 1.1rem/1 var(--font-number); color: var(--c-accent); }
 .notice.is-critical b { color: var(--c-critical); }
 .notice.is-fumble b { color: var(--c-fumble); }
+/* num teste da ficha, o nível fica embaixo de quem rolou, inteiro */
+.notice span small { display: block; font-size: .7rem; color: var(--c-text-dim); }
+.notice.is-critical small, .notice.is-success small { color: var(--c-bonus); }
+.notice.is-fumble small { color: var(--c-fumble); }
 .notice.is-veiled { border-style: dashed; }
 /* o sinal de suspense: alguém rolou, e o "?" pulsa no lugar do número */
 .notice.is-hidden span { font-style: italic; color: var(--c-text-dim); }
@@ -549,6 +604,17 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .cs-num:disabled { opacity: .4; }
 .char-body :is(.cs-num, .cs-text, .cs-area, select):focus { outline: none; border-color: var(--c-accent); }
 
+/* Um nome que se toca para rolar o teste, com um dadinho na frente: perícias, características, SAN e Sorte. */
+.cs-roll {
+  display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 0; color: var(--c-accent); text-align: left;
+  background: none; border: 0; cursor: pointer; touch-action: manipulation;
+}
+.cs-roll::before {
+  content: ''; flex: none; width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M10 1.4 18.2 11 10 18.6 1.8 11Z'/%3E%3Cpath d='M10 1.4 13.6 11.4 10 14 6.4 11.4ZM1.8 11l4.6.4M18.2 11l-4.6.4M10 14v4.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M10 1.4 18.2 11 10 18.6 1.8 11Z'/%3E%3Cpath d='M10 1.4 13.6 11.4 10 14 6.4 11.4ZM1.8 11l4.6.4M18.2 11l-4.6.4M10 14v4.6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* As características, três por linha (a nona casa é o Movimento), e PV, SAN, Sorte e PM. */
 .cs-chars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .cs-pools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -557,7 +623,9 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
   display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 6px 7px 7px;
   background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 2px;
 }
-.cs-char-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.cs-char-head { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 15px; padding: 4px 0; }
+/* o botão ocupa o alto da caixa toda, para o dedo */
+.cs-roll.cs-char-head { margin: -6px -7px -5px; padding: 10px 7px 9px; }
 .cs-char-head b { font: 700 .92rem/1 var(--font-number); letter-spacing: .04em; color: var(--c-accent); }
 .cs-char-head small {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -622,8 +690,10 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
   min-height: 2.7rem; padding: 3px 0; border-bottom: 1px solid var(--c-line); break-inside: avoid;
 }
 .cs-check { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--c-accent); }
-.cs-skill-name { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.cs-skill-label { font: 400 1rem/1.15 var(--font-title); overflow-wrap: anywhere; }
+.cs-skill-name { display: flex; flex-direction: column; justify-content: center; align-self: stretch; gap: 3px; min-width: 0; }
+.cs-skill-name.is-custom { flex-direction: row; align-items: center; gap: 4px; }
+.cs-skill-name.is-custom .cs-roll { align-self: stretch; padding: 0 4px 0 0; }
+.cs-skill-label { flex: 1 0 auto; min-height: 1.9rem; font: 400 1rem/1.15 var(--font-title); overflow-wrap: anywhere; }
 .cs-skill-label small { font-family: var(--font-ui); font-size: .62rem; color: var(--c-text-dim); white-space: nowrap; }
 .cs-skill .cs-num { width: 100%; }
 .cs-remove {

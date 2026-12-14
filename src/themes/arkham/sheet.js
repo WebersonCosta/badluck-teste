@@ -308,6 +308,25 @@ export function skillRows(sheet) {
   return rows;
 }
 
+// O que se testa tocando no nome, na ficha: uma perícia ('skill:spot', ou 'extra:x1' numa a mais), uma
+// característica ('char:str'), ou a SAN e a Sorte ('cur:san', 'cur:luck'), pelo valor atual. Devolve { name,
+// value, check, plain }: value null enquanto não há um valor; check, a caixinha da evolução (undefined em quem
+// não tem); plain, sem sólido nem extremo (veja tests, em rules.js). null: a ficha não tem, ou não tem mais.
+const POOL_TESTS = { san: 'Sanidade', luck: 'Sorte' };
+export function testOf(sheet, counters, id) {
+  const [kind, key] = id.split(':');
+  if (kind === 'cur') return POOL_TESTS[key] ? { name: POOL_TESTS[key], value: counters?.[key]?.cur ?? null, plain: true } : null;
+  if (kind === 'char') {
+    const c = CHARACTERISTICS.find(x => x.id === key);
+    return c ? { name: c.name, value: sheet.chars[key] ?? null } : null;
+  }
+  const row = skillRows(sheet).find(r => (kind === 'skill' ? r.skill : r.extra)?.id === key);
+  if (!row) return null;
+  const test = { name: row.name, value: valueOf(row.entry, row.base) };
+  if (!(row.skill || row.extra).noCheck) test.check = !!row.entry?.check;
+  return test;
+}
+
 // Os pontos de perícia: os de ocupação (pela fórmula escolhida), os de interesse pessoal (INT × 2) e
 // os distribuídos, que são o que as perícias têm acima do valor inicial.
 export function points(sheet) {

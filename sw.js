@@ -10,7 +10,7 @@
 // ficou lá (tools/endereco-antigo), e por isso os nomes daqui são outros.
 const TEST = self.location.pathname.toLowerCase().startsWith('/badluck-teste/');
 const PREFIX = TEST ? 'badluck-teste-v' : 'badluck-v';
-const RELEASE = 27;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
+const RELEASE = 28;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
 const CACHE = PREFIX + RELEASE;
 const APP_FILES = [
   './', 'index.html', TEST ? 'manifest-teste.webmanifest' : 'manifest.webmanifest',

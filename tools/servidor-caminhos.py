@@ -48,6 +48,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 class DualStackServer(http.server.ThreadingHTTPServer):
     address_family = socket.AF_INET6
+    request_queue_size = 128   # com a fila padrão (5), o Windows recusa conexões quando o navegador pede muitos arquivos de uma vez
 
     def server_bind(self):
         with contextlib.suppress(Exception):

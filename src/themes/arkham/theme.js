@@ -1,7 +1,7 @@
 import { createArkhamScene } from './scene.js';
 import { createArkhamAudio } from './audio.js';
 import { createDieMaterial, dimDie } from './dice-look.js';
-import { critical, modes, kinds, shortcuts, counters, alerts } from './rules.js';
+import { critical, tests, modes, kinds, shortcuts, counters, alerts } from './rules.js';
 import * as sheet from './sheet.js';
 import { toMarkdown, fromMarkdown, fileName } from './sheet-file.js';
 import { toPdf } from './sheet-pdf.js';
@@ -33,12 +33,13 @@ export default {
   dieMaterial: createDieMaterial,   // como cada dado é pintado
   dimDie,                           // como fica o dado descartado (bônus e penalidade)
 
-  // Regras de Call of Cthulhu (em rules.js): 01 é sucesso crítico e 100 é desastre, no d100; os
-  // dados de bônus e de penalidade, que aparecem como opções acima da bandeja quando o d100 está
-  // escolhido; o 1d3, rolado com um d6; os atalhos prontos (3d6, 2d6+6…); os valores do
-  // investigador na mesa compartilhada (PV, SAN, Sorte e PM); e os alertas que esses valores dão
-  // ao Guardião (perdas grandes de SAN e de PV).
+  // Regras de Call of Cthulhu (em rules.js): 01 é sucesso crítico e 100 é desastre, no d100; os níveis
+  // de sucesso dos testes rolados pela ficha; os dados de bônus e de penalidade, que aparecem como opções
+  // acima da bandeja quando o d100 está escolhido; o 1d3, rolado com um d6; os atalhos prontos (3d6,
+  // 2d6+6…); os valores do investigador na mesa compartilhada (PV, SAN, Sorte e PM); e os alertas que
+  // esses valores dão ao Guardião (perdas grandes de SAN e de PV).
   critical,
+  tests,
   modes,
   kinds,
   shortcuts,

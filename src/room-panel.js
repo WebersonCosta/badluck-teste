@@ -26,6 +26,7 @@ const SERVERS = {
 const MAX_NAME = 30;
 const WIDE = '(min-width: 960px)';   // a partir dessa largura (PC, tablet deitado), o painel fica ao lado
 const MAX_PENDING = 20;              // rolagens guardadas esperando a conexão
+const MAX_LABEL = 40;                // o rótulo de uma rolagem, como no servidor (server/room.js)
 const DROP_NOTICE = 3000;            // sem conexão por mais que isso, aparece o aviso perto da bandeja
 const CONFIRM_WAIT = 4000;           // a mesa não confirmou a rolagem nesse tempo: a conexão é conferida
 const COUNTERS_WAIT = 300;           // tocando várias vezes no − ou no +, os valores vão para a mesa no máximo nesse ritmo
@@ -33,9 +34,11 @@ const COUNTERS_WAIT = 300;           // tocando várias vezes no − ou no +, os
 // critical e nameOf: para o histórico (veja room-log.js); relayout: refaz a área onde os dados rolam,
 // quando a bandeja ganha a linha do rótulo ou o painel passa a ocupar o lado da tela. counters: os
 // contadores do tema ({ id, short, name }); alerts: o que eles avisam ao Guardião (do tema); sheet: a
-// ficha do personagem (do tema; sem ela, não há o botão "Ficha").
+// ficha do personagem (do tema; sem ela, não há o botão "Ficha"); onTest: o teste escolhido nela
+// (character-sheet.js); levelIn: o nível de sucesso escrito na nota de uma rolagem (do tema).
 export function createRoomPanel({
-  place, texts, unlock, notify, critical, nameOf, relayout, counters: counterList = [], alerts: alertRules = null, sheet: sheetRules = null
+  place, texts, unlock, notify, critical, levelIn, nameOf, relayout, counters: counterList = [], alerts: alertRules = null,
+  sheet: sheetRules = null, onTest
 }) {
   const $ = id => document.getElementById(id);
   const button = $('btnTable'), joinSheet = $('tableSheet'), panel = $('roomPanel'), row = $('roomRow');
@@ -87,7 +90,7 @@ export function createRoomPanel({
   const canShare = !!navigator.share && matchMedia('(pointer: coarse)').matches;
   const inviteLabel = canShare ? 'Convidar' : 'Copiar convite';
   btnInvite.textContent = inviteLabel;
-  const log = createRoomLog({ list: $('roomLog'), empty: $('roomLogEmpty'), notices: $('notices'), texts, critical, nameOf });
+  const log = createRoomLog({ list: $('roomLog'), empty: $('roomLogEmpty'), notices: $('notices'), texts, critical, levelIn, nameOf });
   const label = createRoomLabel({ saved, save, unlock });
   const whoSeesValues = () => (!room ? `O ${texts.guardian} vê` : room.rules.counters === 'all' ? 'Todos na mesa veem' : `Só você e o ${texts.guardian} veem`);
   const counters = createRoomCounters({
@@ -104,7 +107,8 @@ export function createRoomPanel({
   const charSheet = sheetRules && counterList.length ? createCharacterSheet({
     rules: sheetRules, list: counterList, saved, save, unlock,
     playing: () => (saved.room && !saved.room.guardian ? saved.name : null),
-    onCounters: key => { if (counters.key === key) counters.refresh(); }
+    onCounters: key => { if (counters.key === key) counters.refresh(); },
+    onTest
   }) : null;
   // os alertas do Guardião, a partir dos valores dos jogadores (só no aparelho dele)
   const alerts = alertRules && counterList.length ? createRoomAlerts({
@@ -361,13 +365,13 @@ export function createRoomPanel({
   }
 
   // A rolagem que acabou de parar, para a mesa: o que take() devolveu na hora de lançar e o
-  // resultado ({ set, total, text, detail, note, pieces }). Ela entra na fila até a mesa confirmar:
-  // sem conexão, vai quando a conexão voltar (mesmo que o app seja fechado e aberto de novo). Se a
-  // conexão parecia aberta mas a mesa não confirma, ela é conferida na hora (pode ter caído sem
-  // avisar, como no celular que troca de rede).
-  function share(table, roll) {
+  // resultado ({ set, total, text, detail, note, pieces }); test: o teste da ficha, se era um. Ela entra
+  // na fila até a mesa confirmar: sem conexão, vai quando a conexão voltar (mesmo que o app seja
+  // fechado e aberto de novo). Se a conexão parecia aberta mas a mesa não confirma, ela é conferida na
+  // hora (pode ter caído sem avisar, como no celular que troca de rede).
+  function share(table, roll, test) {
     if (!saved.room || joining) return;
-    const msg = { type: 'roll', id: newRollId(), vis: table.vis, label: table.label, ...roll };
+    const msg = { type: 'roll', id: newRollId(), vis: table.vis, label: labelOf(table, test), ...roll };
     setPending([...saved.pending, { at: Date.now(), msg }].slice(-MAX_PENDING));
     if (status === 'online' && link?.send(msg)) {
       setTimeout(() => { if (saved.pending.some(p => p.msg.id === msg.id)) link?.check(); }, CONFIRM_WAIT);
@@ -377,6 +381,18 @@ export function createRoomPanel({
     render();
   }
 
+  // O rótulo de uma rolagem: num teste, o nome dele ("Encontrar") e, se houver, o que foi escrito à mão, que
+  // fica inteiro (quem encolhe para caber é o nome do teste). De uma ficha que não é a do investigador da
+  // mesa, o nome dela vai na frente; numa rolagem aberta do Guardião, não: ela pode ser de alguém que os
+  // jogadores ainda não conhecem.
+  function labelOf(table, test) {
+    if (!test) return table.label;
+    const named = test.who && !(saved.room.guardian && table.vis === 'open');
+    const name = Array.from(named ? `${test.who}: ${test.name}` : test.name), own = table.label ? ` · ${table.label}` : '';
+    const fits = MAX_LABEL - Array.from(own).length;
+    return (name.length > fits ? `${name.slice(0, fits - 1).join('')}…` : name.join('')) + own;
+  }
+
   // Os valores deste aparelho mudaram: vão para a mesa no máximo a cada instante, sempre os mais
   // novos. Sem conexão, vão quando ela voltar (a cada volta à mesa, ela recebe os valores).
   function shareCounters() {
@@ -384,6 +400,7 @@ export function createRoomPanel({
       countersTimer = 0;
       link?.send({ type: 'counters', counters: counters.values() });
     }, COUNTERS_WAIT);
+    charSheet?.refreshTest();   // um teste de SAN ou de Sorte pronto passa a valer o número novo
     render();
   }
 
@@ -649,7 +666,7 @@ export function createRoomPanel({
   takeInvite();
 
   return {
-    open, take, share, log,
+    open, take, share, log, sheet: charSheet,
     get room() { return room; }, get status() { return status; }
   };
 }

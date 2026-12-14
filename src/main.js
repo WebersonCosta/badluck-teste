@@ -110,6 +110,8 @@ function putAway(d) {
 // no modo dado único, um toque troca de dado.
 let state = 'loading', current = { set: null, dice: [] }, verdictTimer = 0, leaving = [];
 let formula = formulas.single('d20'), building = false, lastKind = 'd20', swap = null;
+// test: o teste escolhido na ficha, pronto para rolar (veja showTest); testing: o da jogada em andamento
+let test = null, testing = null;
 const lone = f => formulas.count(f) === 1 && !f.fixed;
 
 // Troca o que vai para a mesa. Os dados que continuam ficam onde estão; os que saem afundam e os
@@ -121,6 +123,7 @@ function chooseSet(set, { instant = false } = {}) {
   prefs.roll = set.id;
   prefs.die = set === D100 ? 'd100' : formula.groups[0].kind;   // o que a versão 1.0 entende, se for preciso voltar a ela
   savePrefs();
+  if (set !== D100) dropTest();   // um teste da ficha é sempre no d100
   toIdle({ instant });
 }
 
@@ -154,9 +157,14 @@ function tapKind(kind, ev) {
   setFormula(formulas.single(kind));
 }
 
-// O d100 nunca entra na soma: tocar nele troca para o d100 e sai do modo montagem.
+// O d100 nunca entra na soma: tocar nele troca para o d100 e sai do modo montagem (e deixa o teste da
+// ficha, se havia um: é o d100 puro).
 function pickD100() {
   audio.unlock();
+  dropTest();
+  toD100();
+}
+function toD100() {
   building = false;
   swap = null;
   if (current.set !== D100) chooseSet(D100);
@@ -414,42 +422,91 @@ function fade(dt) {
   });
 }
 
+/* ---------------------------------------------------------------- testes da ficha */
+// Um toque num nome da ficha (uma perícia, uma característica, a SAN ou a Sorte) fecha a ficha e deixa o teste
+// pronto: o d100 na mesa e uma faixa com o nome, o valor e os números de cada nível. Bônus, penalidade, rótulo
+// e quem vê são escolhidos como sempre. O teste continua pronto depois de rolar (para forçar, ou atacar de
+// novo), até limpar no × ou escolher outros dados. Quem sabe o valor é a ficha: ela chama showTest sempre que
+// ele pode ter mudado (character-sheet.js). next: o teste, ou null; chosen: acabou de ser tocado.
+function showTest(next, chosen) {
+  const strip = $('ready'), was = strip.offsetHeight;
+  test = next;
+  strip.hidden = !test;
+  if (test) {
+    $('readyName').replaceChildren(`${titleOf(test)} `, make('b', test.value));
+    $('readyLevels').replaceChildren(...theme.tests.levels(test).map(l => make('span', `${l.name} `, make('b', l.value))));
+    $('btnReadyMark').hidden = test.check === undefined;
+    $('btnReadyMark').setAttribute('aria-pressed', String(!!test.check));
+  }
+  if (!test?.check) $('vMark').hidden = true;   // desmarcada logo depois do resultado
+  if (strip.offsetHeight !== was) relayout();
+  if (!chosen) return;
+  toD100();
+  if (state === 'result') toIdle();   // o próximo toque na mesa já lança
+}
+const titleOf = t => (t.who ? `${t.who}: ${t.name}` : t.name);
+function make(tag, ...content) {
+  const e = document.createElement(tag);
+  e.append(...content);
+  return e;
+}
+function dropTest() {
+  if (test) roomPanel.sheet.clearTest();
+}
+$('btnReadyClear').addEventListener('click', () => {
+  audio.unlock();
+  dropTest();
+  if (state === 'result') toIdle();
+});
+$('btnReadyMark').addEventListener('click', () => {
+  audio.unlock();
+  roomPanel.sheet.mark(test, !test.check);
+});
+
 /* ---------------------------------------------------------------- resultado */
 // how: a opção com que os dados foram lançados (normal, bônus…), que decide como contar.
 // table: na mesa compartilhada, o rótulo e quem vê esta jogada (roomPanel.take); fora dela, null.
-function showResult(values, how = rolled, table = sharing) {
+// tried: o teste da ficha que estava pronto na hora de lançar, ou null.
+function showResult(values, how = rolled, table = sharing, tried = testing) {
   const { set } = current;
   const result = how.combine ? how.combine(values, set) : set.combine(values);
-  const crit = theme.critical(set.id, result);
+  // com um teste, o nível de sucesso; sem, só o crítico e o desastre do tema
+  const crit = theme.critical(set.id, result), level = tried ? theme.tests.outcome(result.total, tried, how) : crit;
+  const omen = level && (level.kind === 'critical' || level.kind === 'fumble') ? level.kind : null;
   $('vNum').textContent = result.text;
   showParts(result.pieces, result.detail || set.name);
   const note = $('vNote'), noteText = result.note || (how.extra ? how.name : '');
   note.textContent = noteText;
   note.className = 'verdict-note' + (how.tone ? ` tone-${how.tone}` : '');
   note.hidden = !noteText;
-  // o rótulo e, quando nem todos veem, a marca ("Furtividade · secreta")
-  const tag = [table?.label, table?.veil].filter(Boolean).join(' · ');
+  $('vHint').textContent = level?.hint || '';
+  $('vHint').hidden = !level?.hint;
+  // a perícia usada com sucesso ganha a marca da evolução na ficha (o aviso, só se ainda não tinha)
+  $('vMark').hidden = !(level?.earns && roomPanel.sheet.mark(tried, true));
+  // o teste e o valor, o rótulo e, quando nem todos veem, a marca ("Encontrar · 60 · secreta")
+  const tag = [tried && `${titleOf(tried)} · ${tried.value}`, table?.label, table?.veil].filter(Boolean).join(' · ');
   $('vTag').textContent = tag;
   $('vTag').hidden = !tag;
   $('vTag').classList.toggle('is-veiled', !!table?.veil);
-  $('vLabel').textContent = crit ? crit.label : '';
-  verdict.className = 'verdict' + (crit ? ` is-${crit.kind}` : '');
+  $('vLabel').textContent = level ? level.label : '';
+  verdict.className = 'verdict' + (level ? ` is-${level.kind}` : '');
   for (const i of result.discard || []) if (current.dice[i]) current.dice[i].dropped = true;
   verdict.hidden = false;
   placeVerdict();
   void verdict.offsetWidth;
   verdict.classList.add('show');
-  look.setMood(crit ? crit.kind : null);
-  if (crit) audio.omen(crit.kind);
-  buzz(crit ? theme.haptics[crit.kind] : theme.haptics.settle);
+  look.setMood(omen);
+  if (omen) audio.omen(omen);
+  buzz(omen ? theme.haptics[omen] : theme.haptics.settle);
   clearTimeout(verdictTimer);
-  verdictTimer = setTimeout(toIdle, crit ? 4200 : 3000);
+  verdictTimer = setTimeout(toIdle, omen ? 4200 : tried ? 3800 : 3000);
   state = 'result';
-  // dentro de uma mesa compartilhada, a rolagem vai para a mesa
+  // dentro de uma mesa compartilhada, a rolagem vai para a mesa: num teste, com o nível (o crítico e o
+  // desastre do 01 e do 100 cada aparelho já sabe), e nunca com o valor da perícia
   if (table) roomPanel.share(table, {
-    set: set.id, total: result.total, text: result.text, detail: result.detail || set.name,
-    note: how.extra ? how.name : '', pieces: result.pieces
-  });
+    set: set.id, total: result.total, text: result.text, detail: result.detail || set.name, pieces: result.pieces,
+    note: [tried && !crit ? level.label : '', level?.hint, how.extra ? how.name : ''].filter(Boolean).join(' · ')
+  }, tried);
 }
 
 // O resultado vai para a altura da tela em que cobre menos os dados, entre o cabeçalho e a bandeja.
@@ -460,7 +517,7 @@ function placeVerdict() {
   const boxes = current.dice.map(d => stage.screenBox(new THREE.Vector3().copy(d.die.body.position), d.die.radius + .15));
   const cover = y => boxes.reduce((sum, [a, b, c, e]) =>
     sum + Math.max(0, Math.min(c, x1) - Math.max(a, x0)) * Math.max(0, Math.min(e, y + h) - Math.max(b, y)), 0);
-  const top = hudTop.getBoundingClientRect().bottom, bottom = hudBottom.getBoundingClientRect().top - h;
+  const top = hudTop.getBoundingClientRect().bottom + 6, bottom = hudBottom.getBoundingClientRect().top - h;
   let best = top, least = Infinity;
   for (let y = top; y <= bottom; y += 6) {
     const score = cover(y) + Math.abs(y - innerHeight * .17) / 100;   // sem diferença, prefere o alto da tela
@@ -505,6 +562,7 @@ canvas.addEventListener('pointerdown', ev => {
     mode = normalMode();
     syncModes();
     sharing = roomPanel.take();
+    testing = test;   // o teste da ficha, com o valor de agora; ele continua pronto para a próxima
     swap = null;   // a fórmula montada continua (para rolar o mesmo dano de novo), até limpar no ×
   } else if (state === 'result') {
     toIdle();
@@ -542,16 +600,19 @@ bindToggle($('btnAmb'), 'amb', theme.texts.ambient, on => audio.setAmbient(on));
 // usa a internet: rolar sozinho continua igual, mesmo sem conexão.
 const roomPanel = createRoomPanel({
   place: PLACE, texts: theme.texts, unlock: () => audio.unlock(), notify: flashHint, relayout,
-  critical: theme.critical, counters: theme.counters, alerts: theme.alerts, sheet: theme.sheet,
+  critical: theme.critical, levelIn: theme.tests?.read, counters: theme.counters, alerts: theme.alerts, sheet: theme.sheet, onTest: showTest,
   nameOf: id => { const f = formulas.parse(id); return f ? formulas.text(f) : id; }   // '2d6+6' → '2d6 + 6'; o d100 fica como está
 });
 
 /* ---------------------------------------------------------------- tela e animação */
 function relayout() {
+  const rolling = hint.hidden;
+  hint.hidden = false;   // o aviso sai enquanto os dados rolam, mas o lugar dele continua fora da mesa
   const arena = stage.fit({
     topPx: hudTop.getBoundingClientRect().bottom,
     bottomPx: window.innerHeight - hudBottom.getBoundingClientRect().top
   });
+  hint.hidden = rolling;
   table.setArena(arena);
   look.layout(arena);
 }
@@ -614,8 +675,8 @@ requestAnimationFrame(frame);
 if (location.hostname === 'localhost') {
   window.__dados = {
     showResult, chooseSet, setFormula, tapKind, pickD100, chooseMode, stepFixed, clearFormula, useFormula,
-    formulas, tick, table, stage, theme, THREE, D100, roomPanel,
-    get current() { return current; }, get state() { return state; }, get mode() { return mode; },
+    formulas, tick, table, stage, theme, THREE, D100, roomPanel, showTest,
+    get current() { return current; }, get state() { return state; }, get mode() { return mode; }, get test() { return test; },
     get formula() { return formula; }, get building() { return building; }, get leaving() { return leaving; }
   };
 }
