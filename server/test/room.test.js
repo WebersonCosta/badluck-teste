@@ -5,7 +5,7 @@ import {
   GUARDIAN, MAX_PLAYERS, CODE_CHARS, CODE_LENGTH,
   newCode, cleanCode, validDevice, digest, cleanName, bounds, readRoll, seenBy, nextSeat, publicSeat,
   cleanVersion, compareVersions, newest, readCounters, cleanRules, seesCounters, MAX_COUNTERS, MAX_COUNTER,
-  REMOVED, isPlayerSeat, readShow, isJpeg, widen, clueFor, seesClue, MAX_TITLE
+  REMOVED, isPlayerSeat, readShow, isJpeg, widen, clueFor, seesClue, MAX_TITLE, readPoint
 } from '../room.js';
 
 test('código da sala: 6 letras e números, sem os que se confundem', () => {
@@ -220,4 +220,16 @@ test('a imagem de uma pista é sempre JPEG', () => {
   assert.ok(!isJpeg(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0])));   // PNG
   assert.ok(!isJpeg(new TextEncoder().encode('<script>')));
   assert.ok(!isJpeg(new Uint8Array()));
+});
+
+test('apontar: o número da pista e o ponto na imagem, de 0 a 1', () => {
+  const ask = { type: 'point', id: 'pista-numero-1', x: .25, y: 1 };
+  assert.deepEqual(readPoint(ask), { id: 'pista-numero-1', x: .25, y: 1 });
+  assert.deepEqual(readPoint({ ...ask, x: 0, y: 0 }), { id: 'pista-numero-1', x: 0, y: 0 });
+  assert.deepEqual(readPoint({ ...ask, x: 1 / 3, y: .123456789 }), { id: 'pista-numero-1', x: .3333, y: .1235 });   // sem casas demais
+  assert.deepEqual(Object.keys(readPoint({ ...ask, seat: 'g', name: 'Outro', extra: 'x'.repeat(99) })).sort(), ['id', 'x', 'y']);
+  for (const wrong of [
+    null, {}, { ...ask, id: 'curto' }, { ...ask, id: undefined }, { ...ask, x: -0.01 }, { ...ask, y: 1.0001 }, { ...ask, x: '0.5' },
+    { ...ask, x: NaN }, { ...ask, y: Infinity }, { ...ask, x: null }, { ...ask, y: undefined }, { ...ask, x: [0.5] }
+  ]) assert.equal(readPoint(wrong), null, JSON.stringify(wrong));
 });

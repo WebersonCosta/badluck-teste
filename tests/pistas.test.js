@@ -1,12 +1,12 @@
 // Testes das pistas, sem navegador: node --test tests/pistas.test.js
 // O que cada um lê sobre uma pista (src/room-clues.js), o tamanho em que a imagem viaja (src/lib/picture.js) e
-// as contas de ampliar e arrastar (src/image-view.js). O caminho inteiro, com a mesa e vários aparelhos, é
+// as contas de ampliar, arrastar e apontar (src/image-view.js). O caminho inteiro, com a mesa e vários aparelhos, é
 // testado em server/test/three-devices.test.js (o servidor) e no navegador.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forPlayer, statusOf, covered } from '../src/room-clues.js';
+import { forPlayer, statusOf, covered, hueOf } from '../src/room-clues.js';
 import { reduced } from '../src/lib/picture.js';
-import { WHOLE, bounded, zoomed, grip } from '../src/image-view.js';
+import { WHOLE, bounded, zoomed, grip, spotOf, placeOf, onScreen } from '../src/image-view.js';
 
 const names = { j1: 'Ana', j2: 'Bento', j3: 'Carla' };
 const nameOf = seat => names[seat] || '?';
@@ -76,4 +76,32 @@ test('a imagem não deixa faixa vazia de um lado com parte dela escondida do out
 test('os dedos como uma coisa só: o meio e a distância', () => {
   assert.deepEqual(grip([{ x: 10, y: 20 }]), { x: 10, y: 20, spread: 0 });
   assert.deepEqual(grip([{ x: 0, y: 0 }, { x: 30, y: 40 }]), { x: 15, y: 20, spread: 50 });
+});
+
+test('apontar: o ponto é da imagem, e vale em qualquer tela e ampliação', () => {
+  const size = { w: 400, h: 300 };
+  assert.deepEqual(spotOf({ x: 0, y: 0 }, WHOLE, size), { x: .5, y: .5 });         // o centro
+  assert.deepEqual(spotOf({ x: -200, y: -150 }, WHOLE, size), { x: 0, y: 0 });     // o canto de cima, à esquerda
+  assert.equal(spotOf({ x: 201, y: 0 }, WHOLE, size), null);                       // fora da imagem: não aponta
+  // ampliada 2,5 vezes e arrastada: o ponto tocado volta ao mesmo lugar da tela
+  const view = { z: 2.5, x: 120, y: -60 }, touched = { x: -310, y: 205 };
+  const spot = spotOf(touched, view, size), back = placeOf(spot, view, size);
+  assert.ok(Math.abs(back.x - touched.x) < 1e-9 && Math.abs(back.y - touched.y) < 1e-9);
+  // numa tela maior, com a imagem inteira: o mesmo ponto da imagem
+  assert.deepEqual(placeOf({ x: .25, y: .75 }, WHOLE, { w: 800, h: 600 }), { x: -200, y: 150 });
+});
+
+test('apontar fora do que está à vista: o círculo espera na borda, na direção do ponto', () => {
+  const box = { w: 400, h: 600 };
+  assert.deepEqual(onScreen({ x: 150, y: -280 }, box, 36), { x: 150, y: -280, away: false });
+  const right = onScreen({ x: 1000, y: 0 }, box, 36);
+  assert.deepEqual([right.x, right.y, right.away, right.turn], [164, 0, true, 0]);
+  const below = onScreen({ x: 0, y: 900 }, box, 36);
+  assert.deepEqual([below.x, below.y, below.turn], [0, 264, Math.PI / 2]);
+  const corner = onScreen({ x: -800, y: -800 }, box, 36);                         // pára na primeira borda, na mesma direção
+  assert.deepEqual([corner.x, corner.y, corner.turn], [-164, -164, Math.atan2(-1, -1)]);
+});
+
+test('a cor de quem aponta: a do Guardião e uma para cada lugar de jogador', () => {
+  assert.deepEqual(['g', 'j1', 'j2', 'j6', 'j7', 'j12'].map(hueOf), [0, 1, 2, 6, 1, 6]);
 });

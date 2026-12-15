@@ -86,12 +86,15 @@ export function bounds(set) {
   return dice <= MAX_DICE ? { min: min + fixed, max: max + fixed } : null;
 }
 
+// O número de uma rolagem ou de uma pista, sorteado pelo app; null fora do formato.
+const idOf = input => (typeof input === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(input) ? input : null);
+
 // Uma rolagem que chegou de um aparelho, conferida e só com o que o app manda. Devolve { roll } ou
 // { error }: 'invalid' (faltando algo ou fora do formato), 'impossible' (um total que a fórmula não
 // dá) ou 'guardian-only' (secreta de jogador: os dados rolam no aparelho de quem rola, então só o
 // Guardião consegue rolar sem que mais ninguém veja).
 export function readRoll(msg, isGuardian) {
-  const id = typeof msg?.id === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(msg.id) ? msg.id : null;
+  const id = idOf(msg?.id);
   const range = bounds(msg?.set);
   const text = typeof msg?.text === 'string' && /^[−-]?\d{1,3}$/.test(msg.text) ? msg.text : null;
   let vis = VISIBILITY.includes(msg?.vis) ? msg.vis : null;
@@ -157,7 +160,7 @@ export const MAX_TITLE = 40;
 // O pedido do Guardião para mostrar uma pista, conferido: o número dela, o nome, que os jogadores leem, e
 // quem vê ('all', ou os lugares escolhidos, que precisam ser de jogadores desta mesa). null se não servir.
 export function readShow(msg, seats) {
-  const id = typeof msg?.id === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(msg.id) ? msg.id : null;
+  const id = idOf(msg?.id);
   const title = cleanText(msg?.title, MAX_TITLE);
   const chosen = Array.isArray(msg?.to) ? msg.to : [];
   const to = msg?.to === 'all' ? 'all' : seats.filter(s => s.role === 'player' && chosen.includes(s.seat)).map(s => s.seat);
@@ -176,6 +179,16 @@ export const seesClue = (clue, seat) => seat === GUARDIAN || clue.to === 'all' |
 // de que o Guardião mostrou algo a alguém, sem dizer o quê.
 export function clueFor(clue, seat) {
   return seesClue(clue, seat) ? { id: clue.id, at: clue.at, title: clue.title, to: clue.to } : { id: clue.id, at: clue.at, to: clue.to };
+}
+
+// Apontar: um toque numa pista acende um círculo naquele ponto, na tela de quem também a está vendo. x e y vão de
+// 0 a 1 (da esquerda para a direita e de cima para baixo, na imagem inteira): valem em qualquer tela, com qualquer
+// ampliação. null se não servir.
+export function readPoint(msg) {
+  const id = idOf(msg?.id);
+  const part = v => (typeof v === 'number' && v >= 0 && v <= 1 ? Math.round(v * 1e4) / 1e4 : null);
+  const x = part(msg?.x), y = part(msg?.y);
+  return id && x !== null && y !== null ? { id, x, y } : null;
 }
 
 // O lugar que o Guardião tirou da mesa continua na lista, com o papel REMOVED: sem aparelho, sem

@@ -198,6 +198,7 @@ export function createRoomPanel({
   }
 
   function onEvent(ev) {
+    if (ev.type === 'point') return room && clues.pointed(ev);   // alguém apontou numa pista: só a imagem muda
     if (ev.type === 'status' && ev.status !== status) {
       status = ev.status;
       watchDrop();

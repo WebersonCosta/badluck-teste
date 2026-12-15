@@ -185,8 +185,12 @@ mapa, a foto de um recorte de jornal), a todos ou só a quem ele escolher.
   rápido pela internet do celular. A mesa guarda até 40 pistas à vista, e as imagens se apagam com ela.
 - Quem está com uma versão mais antiga do app não recebe as pistas: vê o aviso "Versão nova do app · toque
   para atualizar", e elas chegam depois da atualização.
-- O **apontar** (um toque na imagem acende um círculo naquele ponto, para todos que a estão vendo) vem no
-  próximo envio.
+- **Apontar:** com a imagem aberta, um toque (no computador, um clique) acende um círculo naquele ponto, com o
+  nome de quem apontou, na tela de todos que estão vendo aquela imagem: o Guardião (em **Ver grande**) e os
+  jogadores que a receberam. Cada lugar da mesa tem a sua cor; o círculo some sozinho em uns segundos, e apontar
+  de novo o leva para o ponto novo. Com a imagem ampliada em outro pedaço, o círculo espera na borda da tela, com
+  uma seta para o lado do ponto: um toque nele leva até lá. O toque aponta depois de uma pausa curta, porque dois
+  toques seguidos ampliam. A mesa entrega o ponto só a quem pode ver aquela pista, e não guarda nada.
 
 ## Ficha do investigador
 
@@ -297,7 +301,7 @@ O app tem dois endereços:
 O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita (por
 exemplo, `BadLuck · v1.8`; até a 1.6, só o número, e o nome ficava grande no alto da tela).
 No endereço de teste eles vêm em vermelho, com a palavra "teste" e o número do envio
-(`BadLuck · v1.9 · teste 31`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
+(`BadLuck · v1.9 · teste 32`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
 já chegou.
 
 **O fluxo**
@@ -445,10 +449,10 @@ o que ela pode ver e se apaga sozinho:
 | Arquivo | O que faz |
 | --- | --- |
 | `room.js` | As regras da sala: o código, os lugares (Guardião e até 6 jogadores; o número de um lugar tirado nunca volta), a conferência de cada rolagem, dos valores dos jogadores e das pistas, e quem vê o quê |
-| `worker.js` | A parte do Cloudflare: criar a sala, as conexões ao vivo, guardar, entregar, tirar um lugar (só o Guardião), as pistas (as imagens chegam e saem por pedidos à parte, fora da conexão ao vivo) e apagar |
+| `worker.js` | A parte do Cloudflare: criar a sala, as conexões ao vivo, guardar, entregar, tirar um lugar (só o Guardião), as pistas (as imagens chegam e saem por pedidos à parte, fora da conexão ao vivo), o apontar (só para quem vê a pista, sem guardar nada) e apagar |
 | `wrangler.toml` | Os dois servidores: a mesa oficial e a mesa de teste |
 | `test/room.test.js` | Testes das regras, sem servidor |
-| `test/three-devices.test.js` | O Guardião e os jogadores simulados, conferindo que ninguém recebe o que não pode ver (rolagens, valores e pistas), a mesa cheia rolando ao mesmo tempo, o aviso para quem está com o app mais velho, o lugar tirado pelo Guardião e imagens perto do limite de tamanho |
+| `test/three-devices.test.js` | O Guardião e os jogadores simulados, conferindo que ninguém recebe o que não pode ver (rolagens, valores, pistas e o apontar), a mesa cheia rolando ao mesmo tempo, o aviso para quem está com o app mais velho, o lugar tirado pelo Guardião e imagens perto do limite de tamanho |
 
 O restante:
 
@@ -483,9 +487,9 @@ O restante:
   são do tema), guardada no aparelho junto com os valores, o que ela muda nos valores da mesa, e o que se
   toca nela para rolar: os nomes e os botões das armas.
 - `src/room-clues.js`: as pistas: a folha do Guardião (preparar, dar nome, mostrar e recolher), a lista do
-  jogador, as miniaturas no painel da mesa e os avisos.
+  jogador, as miniaturas no painel da mesa, os avisos e quem pode apontar.
 - `src/image-view.js`: uma pista na tela inteira, para ler e ampliar (dois dedos, dois toques, a roda do
-  mouse).
+  mouse) e apontar (o toque, e o círculo de quem apontou).
 - `tests/`: testes sem navegador, dos alertas (`alertas.test.js`), da ficha (`ficha.test.js`), dos níveis
   de sucesso (`niveis.test.js`), das armas (`armas.test.js`), do PDF (`pdf.test.js`) e das pistas
   (`pistas.test.js`): `node --test tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js

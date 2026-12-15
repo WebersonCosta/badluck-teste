@@ -1,12 +1,12 @@
 # Guia de uso: BadLuck
 
-Atualizado em 14/12/2026. Versão oficial: **1.8**, publicada em 14/12/2026: tocar numa perícia da ficha para
+Atualizado em 15/12/2026. Versão oficial: **1.8**, publicada em 14/12/2026: tocar numa perícia da ficha para
 **rolar o teste**, com o **nível de sucesso** no resultado (veja "Rolar um teste pela ficha"), e o **ataque** e
 o **dano** de cada arma (veja "Atacar com uma arma"). A 1.7, de 13/12/2026, trouxe a **ficha do investigador**,
 frente e verso, que também se salva em arquivo e em **PDF** (veja "Ficha do investigador"), e o nome novo do
 app, **BadLuck**, com **endereço novo** (veja "Quem já usava o Dados de Arkham"). No endereço de teste, a 1.9
-traz os **documentos e pistas**: o Guardião mostra imagens aos jogadores, a todos ou a quem escolher (veja
-"Documentos e pistas").
+traz os **documentos e pistas**: o Guardião mostra imagens aos jogadores, a todos ou a quem escolher, e quem
+está vendo uma imagem **aponta** um ponto dela com um toque (veja "Documentos e pistas").
 
 O BadLuck é um rolador de dados 3D para RPG, feito para *Call of Cthulhu* (7ª edição). Até a versão
 1.6, ele se chamava **Dados de Arkham**. Os dados caem numa mesa de madeira, à luz de velas, e o
@@ -409,7 +409,8 @@ aparelho em que vai jogar**: as pistas escolhidas no computador só podem ser mo
 3. Toque em **Mostrar a todos** (ou **Mostrar a Ana**…). Embaixo do nome, a lista diz a quem ela já foi
    ("mostrada a Ana").
 
-- **Ver grande** abre a imagem para você.
+- **Ver grande** abre a imagem para você; numa pista já mostrada, é lá que você aponta (veja "Apontar",
+  abaixo).
 - **Mostrar de novo**, a mais alguém, não manda a imagem outra vez: a mesa já a tem.
 - **Recolher** (pede confirmação) tira a pista da lista de todos os jogadores, na hora ou quando eles voltam
   à mesa, e apaga a imagem da mesa. Quem já viu, já viu. Uma pista recolhida pode ser mostrada de novo.
@@ -444,8 +445,22 @@ aparelho em que vai jogar**: as pistas escolhidas no computador só podem ser mo
   sem uso).
 - Quem está com uma versão mais antiga do app não recebe as pistas: vê o aviso "Versão nova do app · toque
   para atualizar", e elas chegam depois da atualização.
-- **Apontar** (um toque na imagem acende um círculo naquele ponto, para todos que a estão vendo) vem no
-  próximo envio.
+
+**Apontar (todos que estão vendo)**
+
+Com a imagem aberta, toque num ponto dela (no computador, clique): um círculo acende ali, com o seu nome, na
+tela de todos que estão vendo aquela imagem. Serve para dizer "olhem aqui" sem precisar descrever o lugar.
+
+- O Guardião aponta em **Ver grande**, depois de mostrar a pista. Os jogadores apontam na imagem que receberam
+  (a que abriu sozinha, ou pelas miniaturas do painel da mesa).
+- Cada um tem a sua cor, e o seu círculo aparece para você mesmo como "Você". Ele some sozinho em uns 6
+  segundos; apontar de novo o leva para o ponto novo.
+- O toque aponta depois de uma pausa curta: dois toques seguidos continuam ampliando, e arrastar continua
+  andando pela imagem.
+- Se você ampliou outro pedaço da imagem, o círculo de quem apontou espera na borda da tela, com uma seta para
+  o lado do ponto. Toque nele para ir até lá.
+- Só vê o círculo quem está com aquela imagem aberta na hora. Quem abre depois não vê os círculos de antes.
+- A mesa entrega o ponto só a quem pode ver aquela pista, e não guarda nada.
 
 ### Quando a conexão cai
 
@@ -807,7 +822,9 @@ uso. As imagens não ficam num endereço público: só os aparelhos da mesa que 
   - até 40 pistas à vista numa mesa, com nomes de até 40 letras;
   - mostrar e receber precisam de internet; reler, não;
   - "Recolher" tira a pista da lista dos jogadores, mas não desfaz o que eles já viram (nem um print);
-  - o apontar ainda não existe: vem no próximo envio.
+  - o apontar vale só para quem está com a imagem aberta na hora, e só numa pista à vista na mesa (não numa
+    ainda não mostrada, nem numa de uma mesa passada);
+  - o toque que aponta espera uma fração de segundo, para não confundir com os dois toques que ampliam.
 - A mesa roda num servidor no leste dos Estados Unidos (o atraso é de uma fração de segundo), no
   plano gratuito do Cloudflare. Se um limite diário estourar (muito improvável numa sessão), a mesa
   compartilhada para até as 21h de Brasília; rolar sozinho continua funcionando.
@@ -883,6 +900,8 @@ uso. As imagens não ficam num endereço público: só os aparelhos da mesa que 
 | "Não consegui abrir a imagem. Confira a internet." | Confira a internet e toque em **Tentar de novo** |
 | O botão **Pistas** não aparece | Ele é só do Guardião, dentro da mesa. Antes de criar a mesa, use **Preparar as pistas da sessão**, na folha da **Mesa** |
 | Uma pista sumiu da lista | O Guardião a recolheu (apareceu o aviso "O Guardião recolheu…") |
+| Toquei na imagem e nenhum círculo apareceu | O apontar só vale dentro da mesa, numa pista à vista: o Guardião aponta em **Ver grande**, depois de mostrar. Numa pista ainda não mostrada, ou de uma mesa passada, o toque não aponta |
+| O círculo diz "Você · sem conexão" | A mesa não recebeu, e os outros não viram. Espere a conexão voltar e aponte de novo |
 
 ## 15. O que vem por aí
 
@@ -901,8 +920,8 @@ jogo é por voz no Discord, então só vale construir o que faz algo que a voz n
   "Atacar com uma arma"), publicados na versão 1.8. Depois, talvez: a evolução guiada no fim da aventura,
   gastar Sorte num teste que falhou por pouco e comparar um teste resistido.
 - **Em teste (fase 6), documentos e pistas:** o Guardião prepara imagens (mapas, cartas, fotos) e mostra
-  para todos ou para jogadores escolhidos, na versão 1.9, no endereço de teste (veja "Documentos e pistas").
-  O "apontar" num ponto da imagem vem no próximo envio.
+  para todos ou para jogadores escolhidos, e quem está vendo aponta um ponto da imagem com um toque, na
+  versão 1.9, no endereço de teste (veja "Documentos e pistas").
 - **Fase 7, polimento e atmosfera:** as velas reagindo ao jogo (rolagem secreta, perda de Sanidade),
   trilha sonora e efeitos do Guardião.
 - **Guardada para depois:** a mesa ritual 3D, com a visão da mesa inteira. Na sessão, a lista de

@@ -491,6 +491,64 @@ test('as pistas: a imagem e o nome só chegam a quem pode ver', { skip: !BASE &&
   }
 });
 
+// Apontar: o ponto não fica guardado; vai na hora, só a quem pode ver a pista (e não volta para quem apontou).
+test('apontar: o ponto chega só a quem pode ver a pista', { skip: !BASE && 'defina MESA_URL' }, async t => {
+  const keys = { g: newDevice(), a: newDevice(), b: newDevice(), c: newDevice() };
+  const code = await createRoom(keys.g);
+  const g = await join(code, keys.g, 'Guardião');
+  const a = await join(code, keys.a, 'Ana');
+  const b = await join(code, keys.b, 'Bento');
+  const c = await join(code, keys.c, 'Carla');
+  const letter = { id: newId(), title: 'Carta', to: ['j1'] }, map = { id: newId(), title: 'Mapa', to: 'all' };
+  const pointOf = (id, seat) => msg => msg.type === 'point' && msg.id === id && msg.seat === seat;
+  const points = me => me.messages.filter(msg => msg.type === 'point').map(p => [p.id, p.seat]);
+  const errors = me => me.messages.filter(msg => msg.type === 'error').map(e => e.error);
+  try {
+    assert.equal((await show(code, keys.g, letter, jpeg('CARTA'))).status, 200);
+    assert.equal((await show(code, keys.g, map, jpeg('MAPA'))).status, 200);
+    await until(c, msg => msg.type === 'clue' && msg.clue.id === map.id);
+
+    await t.test('na carta de Ana: ela e o Guardião apontam um para o outro', async () => {
+      send(a, { type: 'point', id: letter.id, x: .25, y: .75 });
+      assert.deepEqual(await until(g, pointOf(letter.id, 'j1')), { type: 'point', id: letter.id, seat: 'j1', x: .25, y: .75 });
+      send(g, { type: 'point', id: letter.id, x: 1, y: 0 });
+      assert.deepEqual(await until(a, pointOf(letter.id, 'g')), { type: 'point', id: letter.id, seat: 'g', x: 1, y: 0 });
+    });
+
+    await t.test('no mapa, mostrado a todos: todos recebem, menos quem apontou', async () => {
+      send(b, { type: 'point', id: map.id, x: .5, y: 1 / 3 });
+      for (const me of [g, a, c]) assert.equal((await until(me, pointOf(map.id, 'j2'))).y, .3333);
+    });
+
+    await t.test('quem não vê a carta não aponta nela, e o que não serve é recusado', async () => {
+      send(b, { type: 'point', id: letter.id, x: .5, y: .5 });
+      send(b, { type: 'point', id: newId(), x: .5, y: .5 });
+      send(b, { type: 'point', id: map.id, x: 2, y: .5 });
+      for (const end = Date.now() + 4000; errors(b).length < 3 && Date.now() < end;) await wait(15);
+      assert.deepEqual(errors(b), ['not-found', 'not-found', 'invalid']);   // a de Ana e a que não existe: a mesma resposta
+    });
+
+    await t.test('recolhida, ninguém aponta mais nela', async () => {
+      send(g, { type: 'recall', id: letter.id });
+      await until(a, msg => msg.type === 'recalled' && msg.id === letter.id);
+      send(a, { type: 'point', id: letter.id, x: .5, y: .5 });
+      assert.equal((await until(a, msg => msg.type === 'error')).error, 'not-found');
+    });
+
+    await t.test('ninguém recebeu um ponto que não podia, nem o próprio', async () => {
+      await wait(500);   // o que tivesse de chegar já teria chegado
+      assert.deepEqual(points(g), [[letter.id, 'j1'], [map.id, 'j2']]);
+      assert.deepEqual(points(a), [[letter.id, 'g'], [map.id, 'j2']]);
+      assert.deepEqual(points(b), []);
+      assert.deepEqual(points(c), [[map.id, 'j2']]);
+    });
+  } finally {
+    send(g, { type: 'end' });
+    await until(g, msg => msg.type === 'ended');
+    for (const d of devices) d.ws.close();
+  }
+});
+
 // Perto do limite de tamanho, várias vezes seguidas: no Cloudflare, cada pedido tem um tempo de processamento
 // limitado (no plano gratuito, a documentação não deixa claro quanto, para as salas). Os bytes voltam iguais.
 test('as pistas: imagens perto do limite vão e voltam inteiras, várias vezes', { skip: !BASE && 'defina MESA_URL' }, async t => {

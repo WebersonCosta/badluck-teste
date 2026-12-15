@@ -345,6 +345,7 @@
         <button type="button" class="sheet-save" id="btnShowClue"></button>
       </div>
       <p class="table-note" id="clueOutside"></p>
+      <p class="table-note" id="clueAimHint" hidden></p>
       <p class="table-error" id="clueTrouble" role="alert" hidden></p>
       <div class="clue-actions">
         <button type="button" class="link-button" id="btnSeeClue">Ver grande</button>
@@ -369,6 +370,8 @@
         <p class="table-status" id="clueWait" aria-live="polite"></p>
         <button type="button" class="sheet-save is-quiet" id="btnClueRetry" hidden>Tentar de novo</button>
       </div>
+      <!-- os círculos de quem apontou -->
+      <div class="clue-marks" id="clueMarks" aria-hidden="true"></div>
     </div>
   </div>
 

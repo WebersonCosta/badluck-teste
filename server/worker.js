@@ -3,7 +3,7 @@ import {
   PROTOCOL, GUARDIAN, HISTORY, REMOVED,
   newCode, cleanCode, cleanName, cleanVersion, compareVersions, newest, cleanRules,
   validDevice, digest, readRoll, seenBy, readCounters, seesCounters, nextSeat, publicSeat, isPlayerSeat,
-  MAX_CLUES, MAX_IMAGE, readShow, isJpeg, widen, seesClue, clueFor
+  MAX_CLUES, MAX_IMAGE, readShow, isJpeg, widen, seesClue, clueFor, readPoint
 } from './room.js';
 
 // Servidor da mesa compartilhada, no Cloudflare. Cada sala é um Durable Object: um pequeno programa
@@ -17,9 +17,10 @@ import {
 //   { type: 'hello', protocol, device, name, app, join? }, e a resposta é a sala ({ type: 'room' }).
 //   join: true quando a pessoa entrou de propósito, pela folha com o código (e não o app voltando
 //   sozinho). Depois chegam 'members', 'roll', 'counters', 'clue' (o Guardião mostrou uma pista),
-//   'recalled' (recolheu), 'outdated' (o app ficou para trás), 'removed' (o Guardião tirou este lugar
-//   da mesa), 'error' e 'ended'; o app manda 'roll', o jogador manda 'counters' (os dele) e o Guardião
-//   manda 'recall' ({ id }), 'remove' ({ seat }) e 'end'.
+//   'recalled' (recolheu), 'point' (alguém apontou numa pista), 'outdated' (o app ficou para trás),
+//   'removed' (o Guardião tirou este lugar da mesa), 'error' e 'ended'; o app manda 'roll' e 'point'
+//   ({ id, x, y }), o jogador manda 'counters' (os dele) e o Guardião manda 'recall' ({ id }),
+//   'remove' ({ seat }) e 'end'.
 // - POST /rooms/<código>/show: o Guardião mostra uma pista. Vem como um formulário: data, com
 //   { device, id, title, to }, e image, o JPEG (só precisa ir na primeira vez).
 // - POST /rooms/<código>/image, com { device, id }: a imagem de uma pista, para quem pode vê-la.
@@ -145,6 +146,7 @@ export class Room extends DurableObject {
     }
     if (msg.type === 'roll') return this.roll(ws, seat, msg);
     if (msg.type === 'counters') return this.counters(ws, seat, msg);
+    if (msg.type === 'point') return this.point(ws, seat, msg);
     if (['recall', 'remove', 'end'].includes(msg.type) && seat !== GUARDIAN) return this.send(ws, { type: 'error', error: 'guardian-only' });
     if (msg.type === 'recall') return this.recall(msg.id);
     if (msg.type === 'remove') return this.remove(ws, msg.seat);
@@ -278,6 +280,19 @@ export class Room extends DurableObject {
     // shown: a quem ele mostrou agora; o app abre a imagem para esses, e avisa os outros
     for (const c of this.connections()) this.send(c.ws, { type: 'clue', clue: clueFor(clue, c.seat), shown: ask.to });
     return Response.json({ clue });
+  }
+
+  // Alguém apontou numa pista: o ponto vai a quem também pode vê-la (o app de cada um mostra o círculo se ela
+  // estiver aberta na tela). Quem não pode ver não recebe nada, nem o sinal; apontar numa pista que este lugar
+  // não vê dá a mesma resposta que numa que não existe. Nada fica guardado, e não conta como uso da mesa.
+  point(ws, seat, msg) {
+    const p = readPoint(msg);
+    if (!p) return this.send(ws, { type: 'error', error: 'invalid' });
+    const clue = this.clues().find(c => c.id === p.id);
+    if (!clue || !seesClue(clue, seat)) return this.send(ws, { type: 'error', error: 'not-found' });
+    for (const c of this.connections()) {
+      if (c.ws !== ws && seesClue(clue, c.seat)) this.send(c.ws, { type: 'point', id: p.id, seat, x: p.x, y: p.y });
+    }
   }
 
   // O Guardião recolhe uma pista: a imagem e o nome se apagam da mesa, e o app de cada um a tira da lista

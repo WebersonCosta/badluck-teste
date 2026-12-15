@@ -32,7 +32,7 @@ para depois. Mantenha este arquivo em dia a cada etapa.
 | | Versão | Onde |
 | --- | --- | --- |
 | Oficial | **1.8**, publicada em 14/12/2026 | `main` = tag `v1.8` (09c1199), https://webersoncosta.github.io/badluck/; mesa oficial em https://mesa-arkham.mesa-arkham.workers.dev (a mesma da 1.4: o servidor não mudou) |
-| Desenvolvimento | 1.9, com a fase 6 (documentos e pistas), primeiro envio | `desenvolvimento`; endereço de teste, https://webersoncosta.github.io/badluck-teste/, ainda com o envio `teste 30` (igual à 1.8): o `teste 31` espera a mesa de teste nova |
+| Desenvolvimento | 1.9, com a fase 6 (documentos e pistas), os dois envios (as pistas e o apontar) | `desenvolvimento`; endereço de teste, https://webersoncosta.github.io/badluck-teste/, com o envio `teste 32`; a mesa de teste já tem o servidor das pistas e do apontar |
 
 Versões publicadas (tags): `v1.0` (3ac132c), `v1.1` (94cafb6), `v1.2` (d41a027), `v1.3` (fb4481a), `v1.4` (caf3124), `v1.5` (225698b), `v1.6` (0ab8abf), `v1.7` (92ff915) e `v1.8` (09c1199). A 1.1
 trouxe: vários dados juntos (fórmulas como 2d6 + 6), o 1d3, atalhos e fórmulas favoritas, os modos
@@ -48,7 +48,20 @@ endereço novo, o alto da tela livre para os dados e a rolagem mais leve com a f
 fase 5 (tocar na ficha para rolar os testes e as armas, com o nível de sucesso) e a primeira abertura que se
 recupera sozinha. A fase 6 (documentos e pistas) começou em 14/12/2026 (veja abaixo).
 
-- Próximo envio para o teste: o `teste 31` (o `RELEASE` do `sw.js` já é 31), junto com a mesa de teste nova.
+- Próximo envio para o teste: subir o `RELEASE` do `sw.js` para 33.
+- **O apontar (fase 6, segundo envio; `teste 32`, 15/12/2026).** Weberson disse "Sim, pode começar o 'apontar'",
+  sem esperar o seu teste do primeiro envio. Feito: com uma pista da mesa aberta, um toque (no PC, um clique)
+  acende um círculo naquele ponto, com o nome e a cor de quem apontou, na tela de quem também a está vendo (veja
+  "Documentos e pistas", "Apontar"). **O servidor mudou de novo** (a mensagem `point`): a mesa de teste foi antes
+  do app, e a oficial vai antes da publicação.
+  - Testado no computador, com a mesa no próprio PC: o Guardião num PC e três celulares simulados, um deles no
+    `teste 31` (ignora o ponto, sem erro); os testes do app (66), das regras da sala (21), dos aparelhos simulados
+    contra a mesa local e contra a de teste publicada (44 de 45, com o apontar; o da sala que se apaga sozinha,
+    pulado) e, de novo, os três ensaios do primeiro envio.
+  - Escolhas minhas, ditas a Weberson como coisas que podem mudar: o círculo fica uns 6 s, com o nome e a cor do
+    lugar (o próprio aparece como "Você"); o toque espera 0,3 s antes de apontar (dois toques ampliam); com a
+    imagem ampliada em outro pedaço, o círculo espera na borda com uma seta, e um toque nele leva até o ponto; o
+    Guardião aponta em "Ver grande" (a imagem não abre sozinha para ele ao mostrar).
 - **Documentos e pistas (fase 6, primeiro envio; `teste 31`, 14/12/2026).** Com a proposta explicada, Weberson
   disse "Pode começar", com as três sugestões (no plano, "Fase 6"). Feito: o Guardião prepara imagens antes da
   sessão e as mostra a todos ou a jogadores escolhidos; quem pode ver recebe a imagem aberta, quem não pode, só
@@ -59,11 +72,14 @@ recupera sozinha. A fase 6 (documentos e pistas) começou em 14/12/2026 (veja ab
     Guardião num PC, jogadores em celulares simulados, um deles na 1.8); os testes do app (63), das regras da
     sala (20), dos aparelhos simulados contra a mesa local (38, também com dez imagens perto do limite) e da
     primeira abertura (14 casos).
-  - **Parado:** o login do wrangler neste PC venceu, e o Cloudflare recusa renová-lo ("400 Bad Request"; sem
-    terminal, "Not logged in"). Weberson precisa entrar de novo (`npx wrangler@4.151.3 login --scopes
-    account:read user:read workers:write workers_scripts:write`, dentro de `server/`). Depois: `npm run
-    deploy:teste`, o teste dos aparelhos contra ela (que mede o tempo de cada pedido no Cloudflare de verdade:
-    o plano gratuito limita o processamento) e o envio `teste 31`.
+  - **A mesa de teste nova e o envio (14/12/2026).** O login do wrangler neste PC tinha vencido (veja "Etapa
+    atual"); Weberson entrou de novo, e a mesa de teste foi ao ar (`npm run deploy:teste`). Contra ela, o teste
+    dos aparelhos: 38 de 38 (o da sala que se apaga sozinha, pulado), e as dez imagens de 1,48 MB foram e
+    voltaram inteiras, de 2 a 4 s cada uma, daqui: o plano gratuito aguentou. O `teste 31` ficou no ar uns 30 s
+    depois do envio, com os 49 arquivos do app iguais aos do projeto; quem tinha o `teste 30` recebeu o novo
+    sozinho em 9 s, com as preferências. No endereço publicado, com a mesa de teste, um Guardião num PC mostrou
+    uma foto pesada a uma jogadora num celular (ela a viu 3,6 s depois do toque), recolheu e encerrou a mesa,
+    sem erros. Falta o teste de Weberson no celular.
 - **A 1.8, publicada (14/12/2026).** Com o "Pode publicar" de Weberson, depois de testar os dois envios da fase 5
   (abaixo). O servidor da mesa não mudou desde a 1.4, e a mesa oficial ficou como estava.
   - Antes, um ensaio no computador: as duas versões (`git archive`) num servidor local, no caminho `/badluck/`, e
@@ -252,7 +268,7 @@ ou secreta protegida no servidor, o Guardião, a mesa ritual 3D e as 5 fases) es
     contadores ligados à tabela "Valores derivados"); 6. documentos e pistas (imagens reveladas a
     todos ou a jogadores escolhidos, com a visibilidade que já existe, e um "apontar" na imagem);
     7. polimento e atmosfera (velas reagindo ao jogo, trilha sonora, efeitos do Guardião). A 6 está em teste
-    (o primeiro envio, sem o apontar). Publicadas: a 3
+    (os dois envios: as pistas e o apontar). Publicadas: a 3
     (versão 1.4), a 4 (1.7) e a 5 (1.8).
   - **Arquivada (não descartada):** a mesa ritual 3D. Na sessão, a aba de rolagens bastou.
   - **Ideias sem prioridade:** pedido de rolagem secreto do Guardião para um jogador; rolagem de
@@ -272,6 +288,11 @@ ou secreta protegida no servidor, o Guardião, a mesa ritual 3D e as 5 fases) es
   `mesa-arkham.workers.dev` foi criado pelo wrangler no primeiro envio. Este PC guarda o login do
   wrangler (fora do projeto, em `%APPDATA%\xdg.config\.wrangler`), feito só com as permissões de
   Workers: `wrangler login --scopes account:read user:read workers:write workers_scripts:write`.
+  O login vence depois de muito tempo sem uso: em 14/12/2026, um mês depois do último envio (14/11), o
+  Cloudflare recusou renová-lo ("400 Bad Request"; o wrangler diz "Not logged in"). Para entrar de novo, com
+  o OK de Weberson: `npx wrangler@4.151.3 login` com essas permissões, dentro de `server/`, em segundo plano.
+  Ele abre a página do Cloudflare no navegador de Weberson, que entra e toca em "Allow"; o wrangler espera a
+  resposta na porta 8976.
 - Fase 2, passo 2 (entrar na mesa) testado e aprovado por Weberson em 31/10/2026 (PC como
   Guardião, celular como jogador, `?aba` para um terceiro).
 - Fase 2, passo 3 (rolagens ao vivo, com rótulo) testado e aprovado por Weberson em 31/10/2026.
@@ -927,10 +948,11 @@ regras do livro no plano, "Fase 5")
 - Testes: `tests/armas.test.js` (o texto do dano, os exemplos da página de regras, o ataque, o defeito e a
   conferência de cada fórmula pelas regras do servidor).
 
-**Documentos e pistas** (fase 6, `teste 31`; `src/room-clues.js`, a tela; `src/image-view.js`, a imagem em tela
-cheia; `src/lib/picture.js`, a redução; `src/core/clue-store.js`, o que fica no aparelho; `showClue` e `clueImage`,
-em `src/core/room-link.js`; no servidor, `readShow`, `widen`, `seesClue` e `clueFor`, em `room.js`, e
-`clueRequest` e `recall`, em `worker.js`; o combinado e o porquê no plano, "Fase 6")
+**Documentos e pistas** (fase 6, `teste 31` e, com o apontar, `teste 32`; `src/room-clues.js`, a tela;
+`src/image-view.js`, a imagem em tela cheia; `src/lib/picture.js`, a redução; `src/core/clue-store.js`, o que
+fica no aparelho; `showClue` e `clueImage`, em `src/core/room-link.js`; no servidor, `readShow`, `widen`,
+`seesClue`, `clueFor` e `readPoint`, em `room.js`, e `clueRequest`, `recall` e `point`, em `worker.js`; o
+combinado e o porquê no plano, "Fase 6")
 - **No servidor.** As imagens não passam pela conexão ao vivo (numa internet fraca, uma imagem seguraria as
   rolagens): `POST /rooms/<código>/show` (um formulário: `data`, com `{ device, id, title, to }`, e `image`, o
   JPEG, só na primeira vez) e `POST /rooms/<código>/image` (`{ device, id }` em texto; a resposta é o JPEG). O
@@ -946,11 +968,17 @@ em `src/core/room-link.js`; no servidor, `readShow`, `widen`, `seesClue` e `clue
   - Recolher: `{ type: 'recall', id }`, só do Guardião, pela conexão ao vivo. Apaga o nome e a imagem e deixa
     `gone = 1` (a marca), e todos recebem `{ type: 'recalled', id }`. O `room` traz `clues` (as que aquele
     lugar vê) e `recalled` (as marcas), para quem volta. Mostrar de novo uma recolhida pede a imagem outra vez.
-  - `PROTOCOL` continua 1: um app 1.8 ignora `clue` e `recalled` (testado).
+  - Apontar (`teste 32`): `{ type: 'point', id, x, y }`, pela conexão ao vivo, de qualquer lugar que vê a pista
+    (o Guardião, ou um jogador a quem ela foi mostrada). `x` e `y` vão de 0 a 1 na imagem inteira (`readPoint`
+    arredonda para 4 casas): valem em qualquer tela e ampliação. A sala repassa `{ type: 'point', id, seat, x, y }`
+    a quem vê a pista, menos à conexão que mandou; não grava nada e não conta como uso (`touch`). Numa pista que o
+    lugar não vê, ou recolhida, `not-found`, a mesma resposta de uma que não existe.
+  - `PROTOCOL` continua 1: um app 1.8 ignora `clue` e `recalled` (testado), e o `teste 31` ignora `point`.
   - Plano gratuito (documentação, 14/12/2026): 5 GB guardados na conta, 100 MB por pedido, 8 MB por valor no
     SQLite. O processamento de cada pedido: 10 ms nos Workers gratuitos; para as salas, a documentação se
     contradiz (30 s numa tabela, "os mesmos limites dos Workers" noutra). O tempo de espera (ler o pedido, o
-    disco) não conta. Conferir na mesa publicada, com o teste das dez imagens perto do limite.
+    disco) não conta. Conferido na mesa de teste publicada (14/12/2026): dez imagens de 1,48 MB foram e
+    voltaram inteiras, sem nenhuma recusa.
 - **No aparelho** (`clue-store.js`): um banco IndexedDB, `badluck-pistas` (no teste, `badluck-pistas-teste`),
   com `clues` (`{ id, kind, title, thumb, … }`: `mine`, as preparadas, e `got`, as recebidas) e `images` (os
   bytes). Com `?aba`, um banco por aba (`…-aba-<hora>`, guardado em `saved.clues`), e os de mais de um dia se
@@ -970,6 +998,22 @@ em `src/core/room-link.js`; no servidor, `readShow`, `widen`, `seesClue` e `clue
   fecha só a imagem (na fase de captura), e o voltar do Android também (`CloseWatcher`). Fundo opaco: com a
   imagem aberta, a mesa não é desenhada (`rest()` devolve `Infinity`). No PC, com o painel da mesa ao lado, a
   imagem fica só sobre a mesa de dados.
+- **Apontar** (`teste 32`; `spotOf`, `placeOf`, `onScreen`, `mark` e `settle`, em `image-view.js`; `live`, `pointAt`,
+  `pointed` e `hueOf`, em `room-clues.js`):
+  - Um toque só aponta: o que não é o primeiro de dois (espera `TAP_MS`, 300 ms, por um segundo perto), nem
+    arrastar, nem a pinça. `spotOf` dá o ponto na imagem (fora dela, nada), e o `point(spot)` que `room-clues.js`
+    passou ao abrir a manda. Sem `point` (a pista não está à vista nesta mesa), o toque não aponta.
+  - Quem aponta (`live`): o Guardião, numa pista dele mostrada (em "Ver grande"); o jogador, numa recebida desta
+    mesa. A nota da imagem diz "toque para apontar" (no PC, "clique", e a seta vira mira, `can-point`); na folha
+    do Guardião, uma pista mostrada tem a linha "Em "Ver grande", um toque na imagem aponta…" (`#clueAimHint`).
+  - O círculo (`mark`, em `#clueMarks`): um por lugar (`key`), 6 s (`MARK_MS`), apagando no último segundo (a
+    animação `mark-out`, com o `animation-delay` contado desde a chegada); a cor pelo lugar (`hueOf`: o Guardião 0,
+    os jogadores 1 a 6, repetindo do sétimo em diante); o nome embaixo (em cima, perto do pé da tela; puxado para
+    dentro perto dos lados, `--pull`). O próprio diz "Você" (sem conexão, "Você · sem conexão": ninguém viu).
+  - Fora do que está à vista (a imagem ampliada em outro pedaço), `onScreen` o põe na borda (`EDGE`, 36 px), na
+    direção do ponto, com a seta (`--turn`); um toque nele leva até o ponto. Um ponto que chega com a imagem ainda
+    vindo aparece quando ela chega (`reveal`). Abrir outra imagem apaga os círculos.
+  - `room-panel.js` passa o `point` direto a `clues.pointed`, sem redesenhar o painel.
 - **A tela** (`room-clues.js`):
   - O Guardião: o botão **Pistas**, na linha perto da bandeja, dentro da mesa; fora dela, **Preparar as pistas
     da sessão**, na folha de entrar (que fecha antes de a lista abrir). Escolher (várias de uma vez; no PC,
@@ -993,9 +1037,10 @@ em `src/core/room-link.js`; no servidor, `readShow`, `widen`, `seesClue` e `clue
     para quem foi; **Apagar** só nas de mesas passadas.
 - **Os eventos em ordem**: o que chega da mesa (`enter`, `shown`, `recalled`) espera a lista guardada
   (`later`, uma fila de promessas), para uma pista não entrar duas vezes nem ser apagada antes de existir.
-- Testes: `tests/pistas.test.js` (o que cada um lê, o tamanho da imagem, o ampliar) e, no servidor,
-  `test/room.test.js` e as pistas em `test/three-devices.test.js` (quem recebe o quê, quem baixa, o recolher, o
-  lugar tirado, o fim da mesa e dez imagens de 1,48 MB indo e voltando inteiras).
+- Testes: `tests/pistas.test.js` (o que cada um lê, o tamanho da imagem, o ampliar, o ponto na imagem, a borda e
+  as cores) e, no servidor, `test/room.test.js` e as pistas em `test/three-devices.test.js` (quem recebe o quê,
+  quem baixa, o recolher, o lugar tirado, o fim da mesa, dez imagens de 1,48 MB indo e voltando inteiras e quem
+  recebe o ponto de quem aponta).
 
 **Folhas** (as que sobem por cima da tela: atalhos, entrar na mesa, o painel da mesa no celular, o
 rótulo, os valores, a ficha, as pistas e a imagem de uma pista)

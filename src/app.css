@@ -642,6 +642,55 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .clue-stage.is-zoomed { cursor: grab; }
 .clue-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .clue-wait p { margin: 0; }
+.clue-stage.can-point:not(.is-zoomed) { cursor: crosshair; }
+
+/* Apontar (image-view.js): um círculo no ponto tocado, com o nome de quem apontou, na cor do lugar dele. Fica 6 s
+   (o JS o tira; aqui, ele aparece com uma onda e, no último segundo, apaga). Com o ponto fora do que está à vista
+   (a imagem ampliada em outro lugar), o círculo espera na borda, com uma seta para o lado dele: um toque leva até
+   lá. O contorno escuro faz o círculo aparecer em qualquer imagem, clara ou escura. */
+.clue-stage > .clue-marks { grid-area: auto; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.clue-mark {
+  --mark: #f2c14e; --pull: 0px; --turn: 0rad;
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  animation: mark-out 1s ease-in 5s forwards;
+}
+.clue-mark[data-hue="1"] { --mark: #4fc3f7; }
+.clue-mark[data-hue="2"] { --mark: #ff8a50; }
+.clue-mark[data-hue="3"] { --mark: #8bd17c; }
+.clue-mark[data-hue="4"] { --mark: #f06292; }
+.clue-mark[data-hue="5"] { --mark: #b39ddb; }
+.clue-mark[data-hue="6"] { --mark: #4dd0c0; }
+.clue-mark-ring {
+  position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; box-sizing: border-box;
+  border: 3px solid var(--mark); border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .8), inset 0 0 0 1.5px rgba(0, 0, 0, .8);
+  animation: mark-in .4s ease-out both;
+}
+.clue-mark-ring::after {   /* a onda que chama o olho para o ponto */
+  content: ''; position: absolute; inset: -3px; border: 3px solid var(--mark); border-radius: 50%;
+  animation: mark-wave 1s ease-out 3 both;
+}
+.clue-mark-name {
+  position: absolute; left: 0; top: 22px; transform: translateX(calc(-50% + var(--pull)));
+  max-width: 10rem; box-sizing: border-box; padding: 1px 6px 0;
+  font-family: var(--font-ui); font-size: .72rem; line-height: 1.4; letter-spacing: .03em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: #fff; background: rgba(0, 0, 0, .8); border-bottom: 2px solid var(--mark); border-radius: 2px;
+}
+.clue-mark.is-low .clue-mark-name { top: -42px; }   /* perto do pé da tela: o nome vai para cima do círculo */
+.clue-mark-arrow { display: none; position: absolute; left: 0; top: 0; transform: rotate(var(--turn)); }
+.clue-mark-arrow::before {
+  content: ''; position: absolute; left: 19px; top: -8px;
+  border: 8px solid transparent; border-right: 0; border-left: 11px solid var(--mark);
+  filter: drop-shadow(0 0 1px #000);
+}
+.clue-mark.is-away { pointer-events: auto; cursor: pointer; }
+.clue-mark.is-away::before { content: ''; position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; }   /* do tamanho de um dedo */
+.clue-mark.is-away .clue-mark-ring { background: rgba(0, 0, 0, .55); }
+.clue-mark.is-away .clue-mark-arrow { display: block; }
+@keyframes mark-in { from { transform: scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mark-wave { from { transform: none; opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+@keyframes mark-out { to { opacity: 0; } }
 
 /* Os avisos das pistas: no alto, por cima de tudo (até da ficha e da imagem aberta). O que fica (uma pista
    que chegou com a pessoa ocupada) é um botão; o que passa (o Guardião mostrou algo a outra pessoa) some
@@ -851,5 +900,6 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 @media (prefers-reduced-motion: reduce) {
   .hint, .table-button { animation: none !important; opacity: .85; }
   .verdict.show > *, .notice, .notice.is-hidden b, .notice.is-held, .roll.is-new, .room-chip.is-empty, .alert, .alert.is-leaving,
-  .clue-waiting, .clue-told { animation: none; }
+  .clue-waiting, .clue-told, .clue-mark, .clue-mark-ring { animation: none; }
+  .clue-mark-ring::after { display: none; }
 }

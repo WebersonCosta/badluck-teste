@@ -11,6 +11,7 @@ import { closeOnBackdrop } from './lib/util.js';
 // - Os outros ficam sabendo que o Guardião mostrou algo, e a quem, sem saber o quê.
 // - Quem recebe guarda a pista no aparelho, para reler mesmo depois que a mesa acabar.
 // - O Guardião pode recolher uma pista: ela sai da lista de todos (quem já viu, já viu).
+// - Quem está vendo uma pista da mesa aponta com um toque: o círculo aparece para quem também a está vendo.
 // A mesa só recebe uma imagem quando ela é mostrada, e entrega só a quem pode ver; quando a mesa acaba,
 // as imagens se apagam dela (server/worker.js).
 
@@ -34,6 +35,8 @@ export const statusOf = (to, gone, nameOf) => (to === 'all' ? 'mostrada a todos'
   : gone ? 'recolhida' : 'ainda não mostrada');
 // Mostrar a `want` não acrescenta ninguém a quem já via (`to`).
 export const covered = (to, want) => !!to && (to === 'all' || (want !== 'all' && want.every(seat => to.includes(seat))));
+// A cor do círculo de quem aponta: a do Guardião (0) e a de cada jogador, pelo lugar (do sétimo em diante, repete).
+export const hueOf = seat => (seat === 'g' ? 0 : (Math.max(1, Number(String(seat).slice(1)) || 1) - 1) % 6 + 1);
 
 // name: o nome do banco deste aparelho (core/clue-store.js); server e device: a mesa e a chave deste
 // aparelho; send(msg): manda pela conexão ao vivo (false sem conexão); busy(): a pessoa está ocupada, e a
@@ -43,6 +46,7 @@ export function createRoomClues({ name, server, device, texts, unlock, send, bus
   const sheet = $('cluesSheet'), tools = $('clueTools'), nameInput = $('clueName'), whoBox = $('clueWho');
   const btnShow = $('btnShowClue'), showBox = $('clueShowBox'), outside = $('clueOutside'), troubleBox = $('clueTrouble');
   const btnRecall = $('btnRecallClue'), btnDelete = $('btnDeleteClue'), message = $('cluesMsg'), news = $('clueNews');
+  const aimHint = $('clueAimHint');
   const store = createClueStore(name);
   const viewer = createImageView({ onClose: changed });
   const fine = matchMedia('(pointer: fine)');
@@ -81,6 +85,8 @@ export function createRoomClues({ name, server, device, texts, unlock, send, bus
   const here = c => !!table && c.code === table.code;
   const unseen = () => (table && !guardian() ? got().filter(c => here(c) && !c.seen) : []);
   const statusHere = c => (table && guardian() ? statusOf(table.shown.get(c.id)?.to, table.gone.has(c.id), nameOf) : '');
+  // a pista está à vista nesta mesa agora (e dá para apontar nela)
+  const live = c => !!table && (guardian() ? c.kind === 'mine' && table.shown.has(c.id) : c.kind === 'got' && here(c));
   const save = (c, image) => store.save({ ...c }, image);
 
   // O que já estava guardado chega primeiro; o que vem da mesa espera por ele, na ordem em que chegou.
@@ -220,10 +226,26 @@ export function createRoomClues({ name, server, device, texts, unlock, send, bus
       c.seen = true;
       save(c);
     }
-    const hint = fine.matches ? 'amplie com a roda do mouse' : 'amplie com dois dedos';
-    const note = c.kind === 'mine' ? [statusHere(c), hint] : [here(c) ? '' : new Date(c.at).toLocaleDateString('pt-BR'), c.note, hint];
-    viewer.open({ id: c.id, title: c.title, note: note.filter(Boolean).join(' · '), load: () => picture(c) });
+    const zoom = fine.matches ? 'amplie com a roda do mouse' : 'amplie com dois dedos';
+    const aim = live(c) && (fine.matches ? 'clique para apontar' : 'toque para apontar');
+    const note = c.kind === 'mine' ? [statusHere(c), zoom, aim] : [here(c) ? '' : new Date(c.at).toLocaleDateString('pt-BR'), c.note, zoom, aim];
+    viewer.open({
+      id: c.id, title: c.title, note: note.filter(Boolean).join(' · '), load: () => picture(c),
+      point: aim ? spot => pointAt(c, spot) : null
+    });
     changed();
+  }
+
+  // Um toque na imagem aberta: o círculo aparece aqui na hora, e a mesa o leva a quem também pode ver a pista.
+  function pointAt(c, spot) {
+    if (!live(c)) return;
+    const sent = send({ type: 'point', id: c.id, x: spot.x, y: spot.y });
+    viewer.mark({ key: table.you, name: sent ? 'Você' : 'Você · sem conexão', ...spot, hue: hueOf(table.you) });
+  }
+
+  // Alguém apontou numa pista: o círculo, com o nome dele, se ela está aberta aqui.
+  function pointed({ id, seat, x, y }) {
+    if (table && viewer.id === id) viewer.mark({ key: seat, name: nameOf(seat), x, y, hue: hueOf(seat) });
   }
 
   /* ------------------------------------------------------------ o Guardião: preparar e mostrar */
@@ -405,6 +427,7 @@ export function createRoomClues({ name, server, device, texts, unlock, send, bus
     const inside = !!table && guardian(), to = table?.shown.get(c.id)?.to;
     showBox.hidden = !inside;
     outside.hidden = inside;
+    aimHint.hidden = !inside || !to;
     btnRecall.hidden = !to;
     btnDelete.hidden = !!to;
     troubleBox.hidden = !trouble;
@@ -521,6 +544,7 @@ export function createRoomClues({ name, server, device, texts, unlock, send, bus
     `Dentro da mesa, o botão "Pistas", perto dos dados, abre esta lista.`;
   $('cluesGotEmpty').textContent = `Nenhuma ainda. As pistas que o ${texts.guardian} mostrar a você ficam aqui, para reler.`;
   outside.textContent = `Para mostrar, entre numa mesa como ${texts.guardian} (no botão "Mesa", "Criar uma mesa nova").`;
+  aimHint.textContent = `Em "Ver grande", ${fine.matches ? 'um clique' : 'um toque'} na imagem aponta para quem a está vendo.`;
   $('cluesAddHint').hidden = !fine.matches;
   $('btnCloseClues').addEventListener('click', closeSheet);
   closeOnBackdrop(sheet, closeSheet);
@@ -562,7 +586,7 @@ export function createRoomClues({ name, server, device, texts, unlock, send, bus
   $('btnAllClues').addEventListener('click', () => openSheet('got'));
 
   return {
-    enter, shown, recalled,
+    enter, shown, recalled, pointed,
     open: openSheet,
     // Quem está na mesa mudou (nomes, quem chegou, quem saiu).
     members(members) {

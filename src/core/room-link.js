@@ -1,8 +1,8 @@
 // A ligação do app com a mesa compartilhada (o servidor fica em server/): criar a mesa, entrar,
 // manter a conexão viva e voltar sozinho quando ela cai. Não mexe na tela: conta o que aconteceu
 // por onEvent ({ type: 'status' | 'room' | 'members' | 'roll' | 'counters' | 'clue' | 'recalled' |
-// 'error' | 'removed' | 'ended', ... }). As imagens das pistas vão e vêm por fora dela (showClue e
-// clueImage).
+// 'point' | 'error' | 'removed' | 'ended', ... }). As imagens das pistas vão e vêm por fora dela
+// (showClue e clueImage).
 
 export const PROTOCOL = 1;      // o mesmo do servidor (server/room.js)
 const PING_EVERY = 25000;       // um "ping" a cada 25 s mantém a conexão aberta nas redes de celular

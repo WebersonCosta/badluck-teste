@@ -529,7 +529,34 @@ um teste resistido.
   Sem navegador: `tests/pistas.test.js` e, no servidor, os testes das salas e dos aparelhos simulados (também
   com dez imagens perto do limite, para conferir o tempo de cada pedido no Cloudflare).
 
+**O apontar** (segundo envio, "teste 32", 15/12/2026, com o "Sim, pode começar o 'apontar'" de Weberson)
+
+- **Um toque só** na imagem aberta manda à mesa o ponto: onde ele fica na imagem, de 0 a 1 de um lado ao outro
+  e de cima a baixo. Assim o ponto é o mesmo em qualquer tela, com qualquer ampliação. Pela conexão ao vivo,
+  porque é pequeno e precisa chegar logo.
+- **A mesa repassa só a quem pode ver aquela pista** (menos a quem apontou), e não guarda nada: o ponto vale
+  para quem está com a imagem aberta na hora. Quem não vê a pista não recebe nem um sinal; apontar numa pista
+  que não vê, ou recolhida, dá a mesma resposta que numa que não existe.
+- Quem aponta: o Guardião, em "Ver grande", numa pista já mostrada, e os jogadores, nas pistas que receberam
+  nesta mesa. Numa pista ainda não mostrada, ou de uma mesa passada, o toque não aponta.
+- **Escolhas minhas, que podem mudar** (ditas a Weberson): o círculo leva o nome de quem apontou e a cor do
+  lugar dele, e o seu aparece como "Você"; fica uns 6 segundos, e apontar de novo o leva para o ponto novo; o
+  toque espera 0,3 s antes de apontar, para não confundir com os dois toques que ampliam; com a imagem ampliada
+  em outro pedaço, o círculo espera na borda da tela com uma seta, e um toque nele leva até o ponto.
+- O protocolo continua 1: o "teste 31" ignora o ponto (testado), e a 1.8 também ignora mensagens que não
+  conhece.
+- Testado no computador, com a mesa rodando no próprio PC: o Guardião num PC e três celulares simulados, um
+  deles no "teste 31". O ponto chegou 0,4 s depois do clique (0,3 s são a espera pelo segundo toque), no mesmo
+  lugar da imagem em telas diferentes; dois toques ampliaram e arrastar andou pela imagem sem apontar; o
+  círculo na borda levou até o ponto; com a internet lenta, o ponto que chegou antes da imagem apareceu quando
+  ela chegou. Sem navegador: `tests/pistas.test.js` (as contas do ponto e da borda) e, no servidor, os testes
+  das salas e dos aparelhos simulados (quem recebe o ponto, quem não recebe, o que é recusado).
+
 **O plano gratuito do Cloudflare** (conferido na documentação em 14/12/2026): até 5 GB guardados na conta (uma
 mesa cheia de pistas tem uns 60 MB, e se apaga com o fim da mesa), até 100 MB por pedido e até 8 MB por imagem
-guardada. O tempo de processamento de cada pedido é o ponto a conferir na mesa de teste publicada: a
-documentação dá 10 ms nos Workers gratuitos e não deixa claro quanto vale para as salas.
+guardada. O tempo de processamento de cada pedido (a documentação dá 10 ms nos Workers gratuitos e não deixa
+claro quanto vale para as salas) foi conferido na mesa de teste publicada: dez imagens de 1,48 MB foram e
+voltaram inteiras, sem nenhuma recusa.
+
+**No endereço de teste** desde 14/12/2026 ("teste 31"), com a mesa de teste nova: conferido com um Guardião num
+PC e uma jogadora num celular, e com a chegada do envio a quem tinha o de antes. Falta o teste de Weberson.
