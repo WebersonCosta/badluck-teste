@@ -3,6 +3,8 @@ import { createRoomLog } from './room-log.js';
 import { createRoomLabel } from './room-label.js';
 import { createRoomCounters } from './room-counters.js';
 import { createRoomAlerts } from './room-alerts.js';
+import { createRoomClues } from './room-clues.js';
+import { sweepTabs } from './core/clue-store.js';
 import { createCharacterSheet } from './character-sheet.js';
 import { APP_NAME, VERSION } from './version.js';
 import { closeOnBackdrop } from './lib/util.js';
@@ -13,7 +15,8 @@ import { closeOnBackdrop } from './lib/util.js';
 // painel é uma gaveta; no PC ele fica à vista, ao lado da mesa de dados. Perto da bandeja ficam
 // quem vê a próxima rolagem, o rótulo dela (room-label.js), no celular, o atalho para as rolagens
 // e, para os jogadores, os valores do personagem (room-counters.js). O Guardião recebe os alertas
-// dos valores dos jogadores (room-alerts.js) e pode tirar um jogador da mesa.
+// dos valores dos jogadores (room-alerts.js) e pode tirar um jogador da mesa. As pistas (room-clues.js):
+// o Guardião mostra imagens, e cada jogador guarda as que recebeu.
 // O nome do personagem, a chave do aparelho e a mesa atual ficam guardados no aparelho: ao abrir o
 // app, ele volta sozinho para a mesa em que estava. A ficha do personagem (character-sheet.js), que o
 // botão "Ficha" abre dentro e fora de uma mesa, fica guardada no mesmo lugar, ao lado dos valores.
@@ -35,10 +38,11 @@ const COUNTERS_WAIT = 300;           // tocando várias vezes no − ou no +, os
 // quando a bandeja ganha a linha do rótulo ou o painel passa a ocupar o lado da tela. counters: os
 // contadores do tema ({ id, short, name }); alerts: o que eles avisam ao Guardião (do tema); sheet: a
 // ficha do personagem (do tema; sem ela, não há o botão "Ficha"); onTest: o teste escolhido nela
-// (character-sheet.js); levelIn: o nível de sucesso escrito na nota de uma rolagem (do tema).
+// (character-sheet.js); levelIn: o nível de sucesso escrito na nota de uma rolagem (do tema); busy(): a pessoa
+// está ocupada (um lance, a ficha aberta…), e uma pista que chega não abre sozinha.
 export function createRoomPanel({
   place, texts, unlock, notify, critical, levelIn, nameOf, relayout, counters: counterList = [], alerts: alertRules = null,
-  sheet: sheetRules = null, onTest
+  sheet: sheetRules = null, onTest, busy = () => false
 }) {
   const $ = id => document.getElementById(id);
   const button = $('btnTable'), joinSheet = $('tableSheet'), panel = $('roomPanel'), row = $('roomRow');
@@ -116,6 +120,17 @@ export function createRoomPanel({
     nameOf: seat => room?.members.find(m => m.seat === seat)?.name || '?',
     onUpdate: () => render()
   }) : null;
+  // as pistas: cada aparelho guarda as suas num banco à parte (num endereço de teste com "?aba", cada aba)
+  const CLUES = place === 'teste' ? 'badluck-pistas-teste' : 'badluck-pistas';
+  if (perTab) {
+    saved.clues ||= `${CLUES}-aba-${Date.now()}`;
+    save();
+    sweepTabs(`${CLUES}-aba-`, saved.clues);
+  }
+  const clues = createRoomClues({
+    name: perTab ? saved.clues : CLUES, server, device: saved.device, texts, unlock, busy,
+    send: msg => status === 'online' && !!link?.send(msg)
+  });
   const isGuardian = () => room?.you === 'g';
   // os valores de quem está na mesa, como chegaram, para os alertas (só o Guardião recebe os de todos)
   const watchMembers = members => { for (const m of members) if (m.role === 'player') alerts?.see(m.seat, m.counters); };
@@ -162,6 +177,7 @@ export function createRoomPanel({
     label.clear();
     counters.clear();
     alerts?.clear();
+    clues.leave();
     log.clear();
     charSheet?.update();
     render();
@@ -198,6 +214,7 @@ export function createRoomPanel({
         watchMembers(ev.members);
       }
       counters.use(saved.room.guardian ? null : saved.name);
+      clues.enter({ code: saved.room.code, you: ev.you, members: ev.members, clues: ev.clues, recalled: ev.recalled });
       if (joining) {                // entrou pela folha: ela fecha e, no celular, a gaveta da mesa abre
         joining = false;
         joinSheet.hidden = true;
@@ -218,8 +235,11 @@ export function createRoomPanel({
     if (ev.type === 'members' && room) {
       room.members = ev.members;
       log.setMembers(ev.members);
+      clues.members(ev.members);
       if (isGuardian()) watchMembers(ev.members);
     }
+    if (ev.type === 'clue' && room) clues.shown(ev);
+    if (ev.type === 'recalled' && room) clues.recalled(ev.id);
     if (ev.type === 'counters' && room) {
       const member = room.members.find(m => m.seat === ev.seat);
       if (member) member.counters = ev.counters;
@@ -436,6 +456,7 @@ export function createRoomPanel({
     btnVis.classList.toggle('is-veiled', !!vis.veil);
     btnVis.setAttribute('aria-label', vis.aria);
     btnLog.hidden = docked && !folded;
+    $('btnClues').hidden = !saved.room?.guardian;
     if (shown) seen = log.last;
     const unseen = log.unseen(seen);
     $('logCount').textContent = unseen ? String(Math.min(unseen, 99)) : '';
@@ -606,6 +627,15 @@ export function createRoomPanel({
 
   button.addEventListener('click', open);
   btnLog.addEventListener('click', showLog);
+  $('btnClues').addEventListener('click', () => clues.open('mine'));
+  // na folha de entrar: preparar as pistas (o Guardião, antes da sessão) e reler as recebidas (o jogador)
+  for (const [id, which] of [['btnPrepare', 'mine'], ['btnReread', 'got']]) {
+    $(id).addEventListener('click', () => {
+      if (joining) return;
+      closeJoin();
+      clues.open(which);
+    });
+  }
   btnVis.addEventListener('click', () => {
     unlock();
     flipped = !flipped;
@@ -668,7 +698,7 @@ export function createRoomPanel({
   takeInvite();
 
   return {
-    open, take, share, log, sheet: charSheet,
+    open, take, share, log, clues, sheet: charSheet,
     get room() { return room; }, get status() { return status; }
   };
 }

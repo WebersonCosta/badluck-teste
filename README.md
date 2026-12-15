@@ -107,7 +107,7 @@ plano completo está em `docs/plano-mesa-compartilhada.md`).
 - **Rótulo**: antes de lançar, toque em **Rótulo** (perto da bandeja) e escreva para que é a
   rolagem, como "Furtividade". Ele vai junto com a próxima rolagem e depois se apaga. Os últimos
   usados ficam guardados no aparelho, para escolher com um toque.
-- **Testes pela ficha** (versão 1.8, no endereço de teste): o nome da perícia, ou o da arma, vai como rótulo,
+- **Testes pela ficha** (desde a versão 1.8): o nome da perícia, ou o da arma, vai como rótulo,
   com o nível de sucesso, que aparece no aviso e no histórico de todos. O valor da perícia nunca vai para a
   mesa.
 - **Valores do investigador (PV, SAN, Sorte e PM):** o botão perto da bandeja mostra os dois
@@ -159,6 +159,35 @@ plano completo está em `docs/plano-mesa-compartilhada.md`).
   endereço (por exemplo `https://webersoncosta.github.io/badluck-teste/?aba`). Cada aba
   aberta assim conta como um aparelho diferente.
 
+### Documentos e pistas
+
+Na versão 1.9, por enquanto só no endereço de teste. O Guardião mostra imagens aos jogadores (uma carta, um
+mapa, a foto de um recorte de jornal), a todos ou só a quem ele escolher.
+
+- **Antes da sessão:** na folha da **Mesa**, toque em **Preparar as pistas da sessão** e em **Escolher
+  imagens**. No computador, dá também para colar um print (Ctrl+V) ou arrastar as imagens para a folha. Cada
+  imagem ganha um nome provisório ("Pista 1"), que o Guardião troca: é o nome que os jogadores veem. As
+  imagens ficam só no aparelho em que foram escolhidas até a hora de mostrar; por isso, quem vai mostrar do
+  celular prepara no celular.
+- **Na hora certa:** dentro da mesa, o botão **Pistas**, perto da bandeja, abre a lista. Toque numa pista,
+  escolha **Todos** ou os jogadores e toque em **Mostrar**. A imagem abre sozinha na tela de quem pode ver.
+  Para ampliar: dois dedos (no computador, a roda do mouse) ou dois toques. Quem está no meio de um lance, ou
+  com a ficha ou outra folha aberta, recebe um aviso no alto da tela ("O Guardião mostrou: Carta · toque para
+  ver"), que fica até a pessoa tocar nele.
+- **Quem não recebeu** fica sabendo que o Guardião mostrou algo, e a quem ("O Guardião mostrou algo a Ana"),
+  sem o nome nem a imagem. A proteção é feita na própria mesa, no servidor: a imagem e o nome nunca chegam ao
+  aparelho de quem não pode ver.
+- **Mostrar de novo**, a mais alguém, não manda a imagem outra vez: a mesa já a tem.
+- **Recolher** tira a pista da lista de todos os jogadores e apaga a imagem da mesa. Quem já viu, já viu.
+- **Depois:** cada jogador tem as miniaturas das pistas desta mesa no painel da mesa e, na folha da **Mesa**,
+  **Reler as pistas recebidas**, também depois do fim da mesa e sem internet. Cada um apaga as suas.
+- **As imagens:** o app reduz cada uma antes de mandar (até uns 3 milhões de pontos e 1,4 MB), para chegarem
+  rápido pela internet do celular. A mesa guarda até 40 pistas à vista, e as imagens se apagam com ela.
+- Quem está com uma versão mais antiga do app não recebe as pistas: vê o aviso "Versão nova do app · toque
+  para atualizar", e elas chegam depois da atualização.
+- O **apontar** (um toque na imagem acende um círculo naquele ponto, para todos que a estão vendo) vem no
+  próximo envio.
+
 ## Ficha do investigador
 
 O botão **Ficha**, no alto, abre a ficha do investigador: um formulário como a ficha de papel da 7ª
@@ -183,8 +212,8 @@ sai normalmente.
   nome livre, já com o valor inicial.
 - **Armas** (na frente, antes das perícias): o **Desarmado** já vem pronto; as outras são escritas à mão
   (nome, perícia, dano, alcance, ataques, munição e defeito). O valor, a metade e o quinto são os da
-  perícia que a arma usa. No dano, **DX** é o Dano Extra: em `1d8 + DX`, o app mostra a conta pronta. Na
-  versão 1.8, cada arma tem os botões **Ataque** e **Dano** (veja "Atacar com uma arma").
+  perícia que a arma usa. No dano, **DX** é o Dano Extra: em `1d8 + DX`, o app mostra a conta pronta. Cada
+  arma tem os botões **Ataque** e **Dano** (veja "Atacar com uma arma").
 - **Verso:** os dez campos dos antecedentes, o equipamento (um item por linha) e o dinheiro. O nível de
   gastos, o dinheiro e o patrimônio do começo saem do Nível de Crédito e da época e aparecem apagados;
   quando mudarem no jogo, é só escrever por cima.
@@ -207,7 +236,7 @@ sai normalmente.
 - A ficha nunca vai para a mesa: só os valores (PV, SAN, Sorte e PM) e, num teste rolado por ela, o nome do
   que foi testado e o nível que saiu.
 
-### Rolar um teste pela ficha (versão 1.8, no endereço de teste)
+### Rolar um teste pela ficha
 
 Os nomes com um dadinho na frente (perícias, características, SAN e Sorte) se tocam para rolar. A ficha
 fecha, o d100 vai para a mesa e uma faixa acima da bandeja mostra o nome, o valor e os números do sólido (a
@@ -227,7 +256,7 @@ sucesso ou fracasso, além do crítico e do desastre.
 - **O Guardião** pode fazer fichas para os personagens dele e rolar por elas em segredo. Numa rolagem
   aberta dele, o nome da ficha não vai para os jogadores.
 
-### Atacar com uma arma (versão 1.8, no endereço de teste)
+### Atacar com uma arma
 
 Cada arma da ficha, e o Desarmado, tem dois botões. **Ataque** é o teste da perícia da arma, com o nome dela na
 faixa. **Dano** põe os dados do dano na mesa, já com o Dano Extra. Depois do ataque, o botão **Dano** da própria
@@ -266,9 +295,9 @@ O app tem dois endereços:
 | **Teste** | https://webersoncosta.github.io/badluck-teste/ | A próxima versão, para testar antes de publicar |
 
 O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita (por
-exemplo, `BadLuck · v1.7`; até a 1.6, só o número, e o nome ficava grande no alto da tela).
+exemplo, `BadLuck · v1.8`; até a 1.6, só o número, e o nome ficava grande no alto da tela).
 No endereço de teste eles vêm em vermelho, com a palavra "teste" e o número do envio
-(`BadLuck · v1.8 · teste 30`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
+(`BadLuck · v1.9 · teste 31`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
 já chegou.
 
 **O fluxo**
@@ -388,7 +417,8 @@ O app tem duas metades que não se misturam:
 | `formula.js` | As fórmulas de vários dados: montar, escrever ("2d6 + 6"), ler e somar; o limite de 8 dados |
 | `physics.js` | Gravidade, quiques, paredes, o tamanho e o peso dos dados, os dados tortos que rolam de novo e a leitura da face que ficou para cima |
 | `stage.js` | Câmera e área da mesa, ajustadas ao tamanho da tela (no PC, o painel da mesa compartilhada fica ao lado), e o desenho da mesa, que pode descansar entre uma vez e outra |
-| `room-link.js` | A ligação com a mesa compartilhada: criar a mesa, entrar, manter a conexão viva e voltar sozinho quando ela cai |
+| `room-link.js` | A ligação com a mesa compartilhada: criar a mesa, entrar, manter a conexão viva e voltar sozinho quando ela cai; mostrar e baixar as imagens das pistas |
+| `clue-store.js` | As pistas guardadas no aparelho (as preparadas e as recebidas, com as imagens), num banco do navegador (IndexedDB) |
 | `counters.js` | Os contadores de um personagem (máximo e valor atual): as contas, sem tela e sem tema |
 | `counter-watch.js` | Para os alertas do Guardião: junta numa mudança só os toques seguidos num valor e guarda o maior valor de cada um na sessão |
 
@@ -414,11 +444,11 @@ o que ela pode ver e se apaga sozinho:
 
 | Arquivo | O que faz |
 | --- | --- |
-| `room.js` | As regras da sala: o código, os lugares (Guardião e até 6 jogadores; o número de um lugar tirado nunca volta), a conferência de cada rolagem e dos valores dos jogadores, e quem vê o quê |
-| `worker.js` | A parte do Cloudflare: criar a sala, as conexões ao vivo, guardar, entregar, tirar um lugar (só o Guardião) e apagar |
+| `room.js` | As regras da sala: o código, os lugares (Guardião e até 6 jogadores; o número de um lugar tirado nunca volta), a conferência de cada rolagem, dos valores dos jogadores e das pistas, e quem vê o quê |
+| `worker.js` | A parte do Cloudflare: criar a sala, as conexões ao vivo, guardar, entregar, tirar um lugar (só o Guardião), as pistas (as imagens chegam e saem por pedidos à parte, fora da conexão ao vivo) e apagar |
 | `wrangler.toml` | Os dois servidores: a mesa oficial e a mesa de teste |
 | `test/room.test.js` | Testes das regras, sem servidor |
-| `test/three-devices.test.js` | O Guardião e os jogadores simulados, conferindo que ninguém recebe o que não pode ver (rolagens e valores), a mesa cheia rolando ao mesmo tempo, o aviso para quem está com o app mais velho e o lugar tirado pelo Guardião |
+| `test/three-devices.test.js` | O Guardião e os jogadores simulados, conferindo que ninguém recebe o que não pode ver (rolagens, valores e pistas), a mesa cheia rolando ao mesmo tempo, o aviso para quem está com o app mais velho, o lugar tirado pelo Guardião e imagens perto do limite de tamanho |
 
 O restante:
 
@@ -452,13 +482,18 @@ O restante:
 - `src/character-sheet.js`: o botão "Ficha" e a tela da ficha do investigador (as contas e o arquivo
   são do tema), guardada no aparelho junto com os valores, o que ela muda nos valores da mesa, e o que se
   toca nela para rolar: os nomes e os botões das armas.
+- `src/room-clues.js`: as pistas: a folha do Guardião (preparar, dar nome, mostrar e recolher), a lista do
+  jogador, as miniaturas no painel da mesa e os avisos.
+- `src/image-view.js`: uma pista na tela inteira, para ler e ampliar (dois dedos, dois toques, a roda do
+  mouse).
 - `tests/`: testes sem navegador, dos alertas (`alertas.test.js`), da ficha (`ficha.test.js`), dos níveis
-  de sucesso (`niveis.test.js`), das armas (`armas.test.js`) e do PDF (`pdf.test.js`): `node --test
-  tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js tests/armas.test.js tests/pdf.test.js`.
+  de sucesso (`niveis.test.js`), das armas (`armas.test.js`), do PDF (`pdf.test.js`) e das pistas
+  (`pistas.test.js`): `node --test tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js
+  tests/armas.test.js tests/pdf.test.js tests/pistas.test.js`.
 - `src/app.css`: posição dos elementos na tela.
 - `src/themes/index.js`: a lista de temas (hoje só "arkham").
 - `src/lib/`: ferramentas pequenas usadas em todo o app, entre elas o gerador de PDF (`pdf.js`), que
-  não usa nenhuma biblioteca.
+  não usa nenhuma biblioteca, e a redução das imagens das pistas (`picture.js`).
 - `tools/servidor-local.py` e `tools/servidor-caminhos.py`: só para testar no computador.
 - `tools/endereco-antigo/`: a página que fica nos endereços antigos e leva aos novos, e o `sw.js` que
   desliga a cópia antiga guardada nos aparelhos.
@@ -466,6 +501,8 @@ O restante:
   se as faces saem por igual), com centenas de lances de uma vez.
 - `tools/medir-rolagem.mjs`: mede a rolagem da ficha numa tela de celular, com um dedo simulado, num
   Chrome à parte (com o servidor local ligado: `node tools/medir-rolagem.mjs`).
+- `tools/mesa-local.mjs`: a mesa compartilhada rodando no próprio computador, para testar o servidor sem
+  publicar (veja "Testar no computador").
 - `tools/primeira-visita.mjs`: testa como o app abre (a primeira visita, com um arquivo sem resposta ou
   recusado e com a internet fraca; a chegada de uma versão nova; e sem internet), num Chrome e num servidor
   próprios.
@@ -552,6 +589,11 @@ Depois de mexer no começo do `index.html` ou no `sw.js`, rode `node tools/prime
 minutos; precisa do Chrome e de internet, e não de um servidor ligado): ele abre o app como uma pessoa nova,
 com a internet travando de vários jeitos, e confere se ele abre e se uma versão nova chega como deve.
 
-Os alertas do Guardião, a ficha, os níveis de sucesso, as armas e o PDF têm testes que rodam sem navegador,
-com o Node.js: `node --test tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js
-tests/armas.test.js tests/pdf.test.js` (é preciso listar os arquivos: o Node não aceita só a pasta).
+Os alertas do Guardião, a ficha, os níveis de sucesso, as armas, o PDF e as pistas têm testes que rodam sem
+navegador, com o Node.js: `node --test tests/alertas.test.js tests/ficha.test.js tests/niveis.test.js
+tests/armas.test.js tests/pdf.test.js tests/pistas.test.js` (é preciso listar os arquivos: o Node não aceita
+só a pasta).
+
+A mesa compartilhada também roda no computador, sem publicar nada: `node tools/mesa-local.mjs` liga uma cópia
+da mesa de teste em http://localhost:8787 (na primeira vez, precisa de internet, para baixar o simulador do
+Cloudflare). Com ela ligada, dentro de `server/`: `MESA_URL=http://localhost:8787 npm run test:mesa`.

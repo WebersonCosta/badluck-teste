@@ -2,7 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import {
   PROTOCOL, GUARDIAN, HISTORY, REMOVED,
   newCode, cleanCode, cleanName, cleanVersion, compareVersions, newest, cleanRules,
-  validDevice, digest, readRoll, seenBy, readCounters, seesCounters, nextSeat, publicSeat, isPlayerSeat
+  validDevice, digest, readRoll, seenBy, readCounters, seesCounters, nextSeat, publicSeat, isPlayerSeat,
+  MAX_CLUES, MAX_IMAGE, readShow, isJpeg, widen, seesClue, clueFor
 } from './room.js';
 
 // Servidor da mesa compartilhada, no Cloudflare. Cada sala é um Durable Object: um pequeno programa
@@ -15,9 +16,15 @@ import {
 // - /rooms/<código>: a conexão ao vivo (WebSocket). A primeira mensagem do app é
 //   { type: 'hello', protocol, device, name, app, join? }, e a resposta é a sala ({ type: 'room' }).
 //   join: true quando a pessoa entrou de propósito, pela folha com o código (e não o app voltando
-//   sozinho). Depois chegam 'members', 'roll', 'counters', 'outdated' (o app ficou para trás),
-//   'removed' (o Guardião tirou este lugar da mesa), 'error' e 'ended'; o app manda 'roll', o
-//   jogador manda 'counters' (os dele) e o Guardião manda 'remove' ({ seat }) e 'end'.
+//   sozinho). Depois chegam 'members', 'roll', 'counters', 'clue' (o Guardião mostrou uma pista),
+//   'recalled' (recolheu), 'outdated' (o app ficou para trás), 'removed' (o Guardião tirou este lugar
+//   da mesa), 'error' e 'ended'; o app manda 'roll', o jogador manda 'counters' (os dele) e o Guardião
+//   manda 'recall' ({ id }), 'remove' ({ seat }) e 'end'.
+// - POST /rooms/<código>/show: o Guardião mostra uma pista. Vem como um formulário: data, com
+//   { device, id, title, to }, e image, o JPEG (só precisa ir na primeira vez).
+// - POST /rooms/<código>/image, com { device, id }: a imagem de uma pista, para quem pode vê-la.
+// As imagens não passam pela conexão ao vivo: numa internet fraca, uma delas seguraria as rolagens
+// atrás dela, e o app acharia que a conexão caiu.
 
 export default {
   async fetch(request, env) {
@@ -34,8 +41,15 @@ export default {
         headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }
       });
     }
-    const code = cleanCode(url.pathname.match(/^\/rooms\/([^/]+)$/)?.[1]);
-    if (code && request.headers.get('Upgrade') === 'websocket') return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+    const [, room, action] = url.pathname.match(/^\/rooms\/([^/]+?)(?:\/(show|image))?$/) || [], code = cleanCode(room);
+    const ask = () => env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+    if (code && action && request.method === 'POST') {
+      const size = Number(request.headers.get('Content-Length')), max = action === 'show' ? MAX_IMAGE + 4096 : 1024;
+      if (!(size > 0 && size <= max)) return Response.json({ error: 'too-big' }, { status: 413, headers: cors });
+      const answer = await ask();
+      return new Response(answer.body, { status: answer.status, headers: { ...Object.fromEntries(answer.headers), ...cors } });
+    }
+    if (code && !action && request.headers.get('Upgrade') === 'websocket') return ask();
     if (url.pathname === '/') return new Response(`Mesa de Arkham (${env.PLACE})\n`, { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
     return new Response('Não encontrado\n', { status: 404, headers: cors });
   }
@@ -67,6 +81,10 @@ async function createRoom(request, env, cors) {
 // Uma rolagem como fica guardada (body: o que o app mandou, já conferido) e como viaja.
 const fromRow = r => ({ ...JSON.parse(r.body), id: r.id, seq: r.seq, seat: r.seat, at: r.at, vis: r.vis });
 
+// As pistas mostradas: sees, quem vê ('all' ou os lugares, em JSON); gone, recolhida (fica só o número
+// dela, para o app de quem estava fora saber que ela saiu).
+const CLUES = 'CREATE TABLE IF NOT EXISTS clues (id TEXT PRIMARY KEY, at INTEGER NOT NULL, title TEXT NOT NULL, sees TEXT NOT NULL, image BLOB, gone INTEGER NOT NULL)';
+
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -74,6 +92,7 @@ export class Room extends DurableObject {
     this.idle = (Number(env.IDLE_SECONDS) || 6 * 3600) * 1000;
     // o "ping" do app é respondido sem acordar a sala: mantém a conexão viva sem gastar nada
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    if (this.exists()) this.sql.exec(CLUES);   // uma sala criada antes de haver pistas ainda não tem a tabela delas
   }
 
   // A sala existe se foi criada e ainda não se apagou. Um código errado não deixa rastro: a sala
@@ -90,6 +109,7 @@ export class Room extends DurableObject {
       this.sql.exec('CREATE TABLE room (code TEXT NOT NULL, created INTEGER NOT NULL, last INTEGER NOT NULL, rules TEXT NOT NULL)');
       this.sql.exec('CREATE TABLE seats (seat TEXT PRIMARY KEY, device TEXT NOT NULL UNIQUE, name TEXT NOT NULL, role TEXT NOT NULL, ord INTEGER NOT NULL, counters TEXT)');
       this.sql.exec('CREATE TABLE rolls (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, seat TEXT NOT NULL, at INTEGER NOT NULL, vis TEXT NOT NULL, body TEXT NOT NULL)');
+      this.sql.exec(CLUES);
       this.sql.exec('INSERT INTO room VALUES (?, ?, ?, ?)', code, now, now, JSON.stringify(rules));
       this.sql.exec("INSERT INTO seats (seat, device, name, role, ord) VALUES (?, ?, ?, 'guardian', 0)", GUARDIAN, device, name);
     });
@@ -97,8 +117,10 @@ export class Room extends DurableObject {
     return true;
   }
 
-  // A conexão ao vivo de um aparelho. Numa sala que não existe, só avisa e desliga.
-  async fetch() {
+  // A conexão ao vivo de um aparelho (numa sala que não existe, só avisa e desliga), ou um pedido das pistas.
+  async fetch(request) {
+    const action = new URL(request.url).pathname.split('/')[3];
+    if (action) return this.clueRequest(action, request);
     const [client, server] = Object.values(new WebSocketPair());
     if (this.exists()) {
       this.ctx.acceptWebSocket(server);
@@ -123,8 +145,10 @@ export class Room extends DurableObject {
     }
     if (msg.type === 'roll') return this.roll(ws, seat, msg);
     if (msg.type === 'counters') return this.counters(ws, seat, msg);
-    if (msg.type === 'remove') return seat === GUARDIAN ? this.remove(ws, msg.seat) : this.send(ws, { type: 'error', error: 'guardian-only' });
-    if (msg.type === 'end') return seat === GUARDIAN ? this.end('guardian') : this.send(ws, { type: 'error', error: 'guardian-only' });
+    if (['recall', 'remove', 'end'].includes(msg.type) && seat !== GUARDIAN) return this.send(ws, { type: 'error', error: 'guardian-only' });
+    if (msg.type === 'recall') return this.recall(msg.id);
+    if (msg.type === 'remove') return this.remove(ws, msg.seat);
+    if (msg.type === 'end') return this.end('guardian');
     this.send(ws, { type: 'error', error: 'invalid' });
   }
 
@@ -158,7 +182,11 @@ export class Room extends DurableObject {
     ws.serializeAttachment({ seat: me.seat, app: cleanVersion(msg.app) });
     await this.touch();
     const { code } = this.sql.exec('SELECT code FROM room').one();
-    this.send(ws, { type: 'room', protocol: PROTOCOL, code, you: me.seat, rules: this.rules(), members: this.members(me.seat), rolls: this.history(me.seat) });
+    this.send(ws, {
+      type: 'room', protocol: PROTOCOL, code, you: me.seat, rules: this.rules(), members: this.members(me.seat), rolls: this.history(me.seat),
+      clues: this.clues().filter(c => seesClue(c, me.seat)).map(c => clueFor(c, me.seat)),
+      recalled: this.sql.exec('SELECT id FROM clues WHERE gone = 1').toArray().map(r => r.id)
+    });
     this.announceMembers({ skip: ws });
     this.checkVersions();
   }
@@ -201,6 +229,66 @@ export class Room extends DurableObject {
     }
   }
 
+  // As pistas à vista nesta mesa, da mais antiga para a mais nova (sem as imagens).
+  clues() {
+    return this.sql.exec('SELECT id, at, title, sees FROM clues WHERE gone = 0 ORDER BY at').toArray()
+      .map(r => ({ id: r.id, at: r.at, title: r.title, to: JSON.parse(r.sees) }));
+  }
+
+  // Os pedidos das pistas, que vêm por fora da conexão ao vivo: cada um traz a chave do aparelho, como o
+  // "hello", e vale o lugar dela nesta mesa. A resposta é a imagem, ou { error }.
+  async clueRequest(action, request) {
+    const refuse = (error, status) => Response.json({ error }, { status });
+    let msg = null, image = null;
+    try {
+      if (action === 'show') {
+        const form = await request.formData(), file = form.get('image');
+        msg = JSON.parse(form.get('data'));
+        if (file) image = await file.arrayBuffer();
+      } else {
+        msg = JSON.parse(await request.text());
+      }
+    } catch (e) {}
+    if (!validDevice(msg?.device)) return refuse('invalid', 400);
+    const device = await digest(msg.device);
+    if (!this.exists()) return refuse('room-not-found', 404);
+    const me = this.sql.exec('SELECT seat, role FROM seats WHERE device = ?', device).toArray()[0];
+    if (!me || me.role === REMOVED) return refuse('removed', 403);
+
+    // a imagem, para quem pode vê-la; para os outros, é como se ela não existisse
+    if (action === 'image') {
+      const clue = typeof msg.id === 'string' && this.clues().find(c => c.id === msg.id);
+      if (!clue || !seesClue(clue, me.seat)) return refuse('not-found', 404);
+      const { image: bytes } = this.sql.exec('SELECT image FROM clues WHERE id = ?', clue.id).one();
+      return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
+    }
+
+    // mostrar: só o Guardião. Mostrar de novo acrescenta gente, e a imagem não precisa vir outra vez
+    if (me.seat !== GUARDIAN) return refuse('guardian-only', 403);
+    const ask = readShow(msg, this.seats());
+    if (!ask || (image && (image.byteLength > MAX_IMAGE || !isJpeg(new Uint8Array(image))))) return refuse('invalid', 400);
+    const shown = this.clues(), old = shown.find(c => c.id === ask.id);
+    if (!old && !image) return refuse('no-image', 409);
+    if (!old && shown.length >= MAX_CLUES) return refuse('clues-full', 409);
+    const clue = { id: ask.id, at: Date.now(), title: ask.title, to: old ? widen(old.to, ask.to) : ask.to };
+    this.sql.exec(`INSERT INTO clues (id, at, title, sees, image, gone) VALUES (?, ?, ?, ?, ?, 0)
+      ON CONFLICT (id) DO UPDATE SET at = excluded.at, title = excluded.title, sees = excluded.sees, image = coalesce(excluded.image, image), gone = 0`,
+      clue.id, clue.at, clue.title, JSON.stringify(clue.to), image);
+    await this.touch(clue.at);
+    // shown: a quem ele mostrou agora; o app abre a imagem para esses, e avisa os outros
+    for (const c of this.connections()) this.send(c.ws, { type: 'clue', clue: clueFor(clue, c.seat), shown: ask.to });
+    return Response.json({ clue });
+  }
+
+  // O Guardião recolhe uma pista: a imagem e o nome se apagam da mesa, e o app de cada um a tira da lista
+  // (na hora, ou quando ele voltar). Fica só o número dela.
+  async recall(id) {
+    if (typeof id !== 'string' || !this.clues().some(c => c.id === id)) return;
+    this.sql.exec("UPDATE clues SET title = '', sees = '[]', image = NULL, gone = 1 WHERE id = ?", id);
+    await this.touch();
+    for (const c of this.connections()) this.send(c.ws, { type: 'recalled', id });
+  }
+
   // O Guardião tira um jogador da mesa (um lugar ocupado por engano, ou de quem trocou de aparelho).
   // Só o Guardião pode (quem chama já foi conferido). O lugar fica na lista só com o nome, para o
   // histórico; os valores dele saem. As conexões daquele lugar são avisadas e desligadas, e a
@@ -237,7 +325,7 @@ export class Room extends DurableObject {
     else await this.ctx.storage.setAlarm(last + this.idle);
   }
 
-  // Mais um uso (alguém chegou, rolou ou mudou um contador): a contagem das horas sem uso começa de novo.
+  // Mais um uso (alguém chegou, rolou, mudou um contador ou mostrou uma pista): a contagem das horas sem uso começa de novo.
   async touch(now = Date.now()) {
     this.sql.exec('UPDATE room SET last = ?', now);
     await this.ctx.storage.setAlarm(now + this.idle);

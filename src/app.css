@@ -570,6 +570,98 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
+/* As pistas (room-clues.js). No painel da mesa, para o jogador: as miniaturas das pistas desta mesa, numa
+   fileira que rola de lado; a que ainda não foi aberta tem a borda acesa e um pontinho. */
+.clue-strip { display: flex; flex-direction: column; gap: 4px; }
+.clue-thumbs { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: contain; padding: 2px 2px 4px; }
+.clue-pick {
+  position: relative; flex: none; width: 3.4rem; height: 3.4rem; padding: 0; overflow: hidden;
+  background: var(--c-panel); border: 1px solid var(--c-line-strong); border-radius: 2px; cursor: pointer; touch-action: manipulation;
+}
+.clue-pick img, .clue-thumb { display: block; object-fit: contain; background: rgba(255, 255, 255, .05); }
+.clue-pick img { width: 100%; height: 100%; }
+.clue-pick.is-new { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent); }
+.clue-pick.is-new::after, .clue.is-new .clue-name::after {
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--c-accent); box-shadow: 0 0 6px var(--c-accent);
+}
+.clue-pick.is-new::after { position: absolute; top: 4px; right: 4px; }
+.clue.is-new .clue-name::after { margin-left: .45em; vertical-align: .1em; }
+
+/* A folha das pistas: as preparadas (o Guardião) ou as recebidas (o jogador). Cada pista é uma linha com a
+   miniatura; a do Guardião, tocada, abre embaixo o nome, quem vê e os botões. */
+.clues-sheet[data-mode="mine"] .clues-got, .clues-sheet[data-mode="got"] .clues-mine { display: none; }
+.clues-part { display: flex; flex-direction: column; gap: 8px; }
+.clues-part > p { margin: 0; }
+.clues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.clues:empty { display: none; }
+.clue { display: flex; flex-wrap: wrap; align-items: center; background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 2px; }
+.clue.is-open { border-color: var(--c-line-strong); }
+.clue.is-new { border-color: var(--c-accent); }
+.clue-row {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: .45rem .55rem;
+  color: var(--c-text); background: none; border: 0; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.clue-thumb { flex: none; width: 3rem; height: 3rem; border-radius: 2px; }
+.clue-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.clue-name { font-family: var(--font-title); font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.clue-status { font-family: var(--font-ui); font-size: .64rem; line-height: 1.4; letter-spacing: .04em; color: var(--c-text-dim); }
+.clue.is-shown .clue-status { color: var(--c-accent); }
+.clue-delete { padding: .4rem .75rem; }
+.clue-tools {
+  flex-basis: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px;
+  padding: 8px 10px 10px; border-top: 1px solid var(--c-line);
+}
+.clue-tools > p, .clue-show > p { margin: 0; }
+.clue-show { display: flex; flex-direction: column; gap: 6px; }
+.clue-show .sheet-save { margin-top: 2px; }
+.clue-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.clue-who-chip { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.clue-who-chip[aria-pressed="false"] { text-decoration: none; }   /* aqui, quem não foi escolhido não é riscado */
+.clue-who-chip[aria-pressed="true"] { color: var(--c-accent); border-color: var(--c-accent); background: var(--c-accent-soft); }
+.clue-actions { display: flex; justify-content: flex-end; gap: 20px; }
+.link-button.is-danger:hover { color: var(--c-penalty); }
+/* na folha de entrar na mesa: preparar as pistas (o Guardião) e reler as recebidas (o jogador) */
+.clue-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+
+/* Uma pista na tela inteira: o nome em cima e a imagem, que amplia. No PC, com o painel da mesa ao lado,
+   ela cobre só a mesa de dados. */
+.sheet.clue-view {
+  z-index: 20; right: var(--side); flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(12px, env(safe-area-inset-left, 0px));
+  background: #060606;
+}
+.clue-view-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.clue-view-head .toggle { flex: none; padding-block: .65rem; }
+.clue-view-text { min-width: 0; }
+.clue-view-text p { margin: 0; }
+#clueTitle { overflow-wrap: anywhere; }
+.clue-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center; touch-action: none; }
+.clue-stage > * { grid-area: 1 / 1; }
+.clue-stage img { max-width: none; transform-origin: 50% 50%; box-shadow: 0 8px 30px rgba(0, 0, 0, .6); -webkit-user-drag: none; }
+.clue-stage.is-zoomed { cursor: grab; }
+.clue-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.clue-wait p { margin: 0; }
+
+/* Os avisos das pistas: no alto, por cima de tudo (até da ficha e da imagem aberta). O que fica (uma pista
+   que chegou com a pessoa ocupada) é um botão; o que passa (o Guardião mostrou algo a outra pessoa) some
+   sozinho. */
+.clue-news {
+  position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 62px); left: 0; right: var(--side);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 16px; pointer-events: none;
+}
+.clue-waiting, .clue-told {
+  max-width: min(100%, 520px); box-sizing: border-box; margin: 0; padding: .6rem .85rem;
+  font-family: var(--font-ui); font-size: .8rem; line-height: 1.35; letter-spacing: .03em; text-align: center;
+  border-radius: 2px; box-shadow: 0 6px 24px rgba(0, 0, 0, .55);
+}
+.clue-waiting {
+  color: var(--c-accent); background: rgba(14, 11, 6, .95); border: 1px solid var(--c-accent);
+  pointer-events: auto; cursor: pointer; touch-action: manipulation; animation: alert-in .35s ease-out both;
+}
+.clue-told { color: var(--c-text); background: rgba(0, 0, 0, .82); border: 1px dashed var(--c-line-strong); animation: told 6s ease-in-out both; }
+@keyframes told { from { opacity: 0; transform: translateY(-6px); } 6%, 88% { opacity: 1; transform: none; } to { opacity: 0; } }
+
 /* A ficha do investigador (character-sheet.js): uma folha alta, que ocupa a tela (no PC, até 780 px
    de largura), com o alto sempre à vista. Os números ficam em caixas, como na ficha de papel, com a
    metade e o quinto ao lado. Os campos têm letra de 16 px: o iPhone não aproxima a tela ao tocar.
@@ -758,5 +850,6 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 }
 @media (prefers-reduced-motion: reduce) {
   .hint, .table-button { animation: none !important; opacity: .85; }
-  .verdict.show > *, .notice, .notice.is-hidden b, .notice.is-held, .roll.is-new, .room-chip.is-empty, .alert, .alert.is-leaving { animation: none; }
+  .verdict.show > *, .notice, .notice.is-hidden b, .notice.is-held, .roll.is-new, .room-chip.is-empty, .alert, .alert.is-leaving,
+  .clue-waiting, .clue-told { animation: none; }
 }

@@ -653,8 +653,16 @@ bindToggle($('btnAmb'), 'amb', theme.texts.ambient, on => audio.setAmbient(on));
 const roomPanel = createRoomPanel({
   place: PLACE, texts: theme.texts, unlock: () => audio.unlock(), notify: flashHint, relayout,
   critical: theme.critical, levelIn: theme.tests?.read, counters: theme.counters, alerts: theme.alerts, sheet: theme.sheet, onTest: showTest,
+  busy: occupied,
   nameOf: id => { const f = formulas.parse(id); return f ? formulas.text(f) : id; }   // '2d6+6' → '2d6 + 6'; o d100 fica como está
 });
+
+// Ocupado: no meio de um lance (ou com o resultado à vista) ou com uma folha aberta (a ficha, os atalhos…).
+// Uma pista que o Guardião mostra agora não abre sozinha por cima: fica um aviso no alto da tela.
+function occupied() {
+  return state !== 'idle' || [...document.querySelectorAll('.sheet')]
+    .some(s => !s.hidden && !s.classList.contains('is-docked') && !s.matches('.room-panel, .clues-sheet, .clue-view'));
+}
 
 /* ---------------------------------------------------------------- tela e animação */
 function relayout() {
@@ -673,7 +681,7 @@ function relayout() {
 // mesa desenhada em todo quadro por baixo, a ficha rolava aos trancos no celular. Por isso, com uma
 // folha por cima, a mesa é desenhada menos vezes. rest() diz quantos milissegundos esperar entre um
 // desenho e o seguinte.
-const sheets = [...document.querySelectorAll('.sheet')], charSheet = $('charSheet');
+const sheets = [...document.querySelectorAll('.sheet')], charSheet = $('charSheet'), clueView = $('clueView');
 const narrow = matchMedia('(max-width: 860px)');   // a ficha vai de um lado ao outro da tela
 let scrolled = 0;   // quando uma folha rolou pela última vez
 document.addEventListener('scroll', () => { scrolled = performance.now(); }, true);
@@ -681,6 +689,7 @@ function rest() {
   const over = sheets.filter(s => !s.hidden && !s.classList.contains('is-docked'));   // no PC, o painel da mesa fica ao lado
   if (!over.length) return 0;
   if (narrow.matches && over.includes(charSheet)) return Infinity;   // a ficha cobre a mesa: nada, até ela fechar
+  if (over.includes(clueView)) return Infinity;                         // uma pista aberta também (no PC, só a mesa)
   if (table.roll) return 0;   // dados rolando na parte à vista
   // devagar (12 vezes por segundo), para as velas continuarem vivas; enquanto a folha rola, nada
   return performance.now() - scrolled < 250 ? Infinity : 80;

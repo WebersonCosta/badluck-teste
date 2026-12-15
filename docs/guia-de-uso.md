@@ -1,11 +1,12 @@
 # Guia de uso: BadLuck
 
-Atualizado em 14/12/2026. Versão oficial: **1.7**, publicada em 13/12/2026, com a **ficha do
-investigador**, frente e verso, num papel antigo e claro, que também se salva em arquivo e em **PDF**
-(veja "Ficha do investigador"), o alto da tela livre para os dados e o nome novo do app, **BadLuck**, com
-**endereço novo** (veja "Quem já usava o Dados de Arkham"). No endereço de teste, a **1.8**: tocar numa
-perícia da ficha para **rolar o teste**, com o **nível de sucesso** no resultado (veja "Rolar um teste pela
-ficha"), e o **ataque** e o **dano** de cada arma (veja "Atacar com uma arma").
+Atualizado em 14/12/2026. Versão oficial: **1.8**, publicada em 14/12/2026: tocar numa perícia da ficha para
+**rolar o teste**, com o **nível de sucesso** no resultado (veja "Rolar um teste pela ficha"), e o **ataque** e
+o **dano** de cada arma (veja "Atacar com uma arma"). A 1.7, de 13/12/2026, trouxe a **ficha do investigador**,
+frente e verso, que também se salva em arquivo e em **PDF** (veja "Ficha do investigador"), e o nome novo do
+app, **BadLuck**, com **endereço novo** (veja "Quem já usava o Dados de Arkham"). No endereço de teste, a 1.9
+traz os **documentos e pistas**: o Guardião mostra imagens aos jogadores, a todos ou a quem escolher (veja
+"Documentos e pistas").
 
 O BadLuck é um rolador de dados 3D para RPG, feito para *Call of Cthulhu* (7ª edição). Até a versão
 1.6, ele se chamava **Dados de Arkham**. Os dados caem numa mesa de madeira, à luz de velas, e o
@@ -36,12 +37,12 @@ Desde a versão 1.2, o Guardião e até 6 jogadores podem rolar juntos, cada um 
 
 | | Endereço | Versão | O que tem |
 | --- | --- | --- | --- |
-| **Oficial** | https://webersoncosta.github.io/badluck/ | 1.7 | Tudo o que está neste guia, menos o que diz "versão 1.8" |
-| **Teste** | https://webersoncosta.github.io/badluck-teste/ | 1.8 (teste 30) | É onde as novidades aparecem primeiro: agora, os testes e as armas pela ficha |
+| **Oficial** | https://webersoncosta.github.io/badluck/ | 1.8 | Tudo o que está neste guia |
+| **Teste** | https://webersoncosta.github.io/badluck-teste/ | 1.8 (teste 30) | É onde as novidades aparecem primeiro, para testar; por enquanto, igual ao oficial |
 
 - O endereço é todo em **letras minúsculas**: com maiúsculas, aparece "página não encontrada".
 - O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita:
-  **BadLuck · v1.7** no oficial e **BadLuck · v1.8 · teste 30** no teste, em vermelho. O número depois
+  **BadLuck · v1.8** no oficial e **BadLuck · v1.8 · teste 30** no teste, em vermelho. O número depois
   de "teste" sobe a cada envio: é o jeito de saber se a versão nova já chegou.
 - Os dois endereços não se misturam. Cada um guarda à parte as preferências, as fórmulas favoritas
   e a cópia para usar sem internet. Instalado, o oficial se chama **BadLuck** e o teste,
@@ -90,8 +91,8 @@ O app mudou de nome e de endereço em 13/12/2026, junto com a versão 1.7.
   - com o d100 escolhido: **penalidade 2 · 1**, **Normal** e **bônus 1 · 2**;
   - com os outros dados: **★** (atalhos), a **fórmula** (com o **×**) e o **número fixo** (**−** e
     **+**).
-- **Com um teste ou uma arma da ficha prontos** (versão 1.8), uma faixa acima da bandeja mostra o nome e o
-  valor (veja "Rolar um teste pela ficha" e "Atacar com uma arma").
+- **Com um teste ou uma arma da ficha prontos**, uma faixa acima da bandeja mostra o nome e o valor (veja
+  "Rolar um teste pela ficha" e "Atacar com uma arma").
 - **Dentro de uma mesa compartilhada**, aparece mais uma linha acima da bandeja:
   quem vê a rolagem, **Rótulo**, **Rolagens** e, para os jogadores, os valores do investigador
   (**PV · SAN**).
@@ -253,11 +254,14 @@ O Guardião entra com o nome "Guardião". O aparelho que cria a mesa é o do Gua
 - **No computador**, com a janela larga, o painel fica sempre à vista, à direita. **Mesa** e
   **Fechar** escondem e mostram.
 - Com a mesa ligada, o botão mostra quantos estão conectados (**Mesa · 3**).
+- **Pistas** (na versão 1.9, no endereço de teste): para o jogador, depois que o Guardião mostra a primeira,
+  as miniaturas das pistas desta mesa, entre a lista e as rolagens. Um toque abre a imagem; **ver todas**
+  abre a lista inteira (veja "Documentos e pistas").
 
 ### Rolar na mesa
 
 Role como sempre. Dentro de uma mesa, aparece acima da bandeja a linha com quem vê a rolagem,
-**Rótulo** e **Rolagens**.
+**Rótulo** e **Rolagens** (e, para o Guardião, **Pistas**, na versão 1.9).
 
 **Quem vê a rolagem.** O primeiro botão da linha diz quem vai ver a próxima rolagem, e um toque
 troca:
@@ -285,8 +289,8 @@ troca:
 
 **Rolar sem rótulo** desfaz a escolha.
 
-**Testes pela ficha** (versão 1.8). Num teste rolado pela ficha, o nome da perícia já vai como rótulo, e o
-nível de sucesso vai junto. Se você também escrever um rótulo, os dois aparecem ("Encontrar · atrás do
+**Testes pela ficha.** Num teste rolado pela ficha, o nome da perícia já vai como rótulo, e o nível de
+sucesso vai junto. Se você também escrever um rótulo, os dois aparecem ("Encontrar · atrás do
 piano"). Com uma arma, vai o nome dela ("Faca") e, no dano, "Faca · dano". **O valor da perícia nunca vai para
 a mesa.**
 
@@ -381,6 +385,68 @@ Para um lugar ocupado por engano, ou de alguém que trocou de aparelho e aparece
   Guardião, nem ela vê mais.
 - A proteção é feita na própria mesa, no servidor: só o Guardião consegue tirar alguém.
 
+### Documentos e pistas (versão 1.9, no endereço de teste)
+
+O Guardião mostra imagens aos jogadores: uma carta, um mapa, a foto de um recorte de jornal. Para todos, ou só
+para quem ele escolher.
+
+**Antes da sessão (Guardião)**
+
+1. Toque em **Mesa** e em **Preparar as pistas da sessão** (dentro de uma mesa, é o botão **Pistas**, perto
+   da bandeja).
+2. Toque em **Escolher imagens** e escolha uma ou várias. No computador, dá também para colar um print
+   (Ctrl+V) ou arrastar as imagens para a folha.
+3. Cada imagem ganha um nome provisório ("Pista 1", "Pista 2"…). Troque pelo nome que os jogadores vão ver,
+   como "Carta do tio" (até 40 letras). O Enter passa para o nome da próxima.
+
+As imagens ficam guardadas só no aparelho em que foram escolhidas, até a hora de mostrar. **Prepare no
+aparelho em que vai jogar**: as pistas escolhidas no computador só podem ser mostradas do computador.
+
+**Na hora certa (Guardião)**
+
+1. Dentro da mesa, toque em **Pistas**, perto da bandeja, e na pista.
+2. Em **Quem vê**, deixe **Todos** ou toque nos nomes dos jogadores que vão receber.
+3. Toque em **Mostrar a todos** (ou **Mostrar a Ana**…). Embaixo do nome, a lista diz a quem ela já foi
+   ("mostrada a Ana").
+
+- **Ver grande** abre a imagem para você.
+- **Mostrar de novo**, a mais alguém, não manda a imagem outra vez: a mesa já a tem.
+- **Recolher** (pede confirmação) tira a pista da lista de todos os jogadores, na hora ou quando eles voltam
+  à mesa, e apaga a imagem da mesa. Quem já viu, já viu. Uma pista recolhida pode ser mostrada de novo.
+- **Apagar** tira uma pista que não está à vista da sua lista.
+
+**O que os jogadores veem**
+
+- **Quem recebeu:** a imagem abre sozinha, em tela cheia, com o nome e para quem ela foi ("só para você",
+  "para todos", "para você e Bento"). Para ampliar, dois dedos ou dois toques no ponto que quer ver (no
+  computador, a roda do mouse); arraste para andar pela imagem. **Fechar** (ou o voltar do celular) volta para
+  a mesa.
+- **Quem estava ocupado** (no meio de um lance, ou com a ficha ou outra folha aberta) recebe um aviso no alto
+  da tela, "O Guardião mostrou: Carta do tio · toque para ver", que fica até a pessoa tocar nele.
+- **Quem não recebeu** vê um aviso que passa: "O Guardião mostrou algo a Ana", sem o nome nem a imagem. Se
+  já tinha a pista, o aviso diz o nome dela.
+- A proteção é feita na própria mesa, no servidor: a imagem e o nome nunca chegam ao aparelho de quem não
+  pode ver, nem escondidos.
+- Quem chega depois, ou volta de uma queda, recebe as pistas que pode ver; a mais nova, se foi mostrada há
+  menos de 10 minutos e a pessoa ainda não abriu, abre sozinha.
+
+**Reler depois (jogadores)**
+
+- No painel da mesa, as miniaturas das pistas desta mesa: um toque abre.
+- Na folha da **Mesa**, **Reler as pistas recebidas** abre a lista de todas, com a data e para quem
+  foram, também depois do fim da mesa e sem internet. **Apagar** tira da lista as de mesas passadas.
+
+**As imagens**
+
+- Fotos, prints e imagens salvas (JPG, PNG e os outros que o navegador abre). O app reduz cada uma antes de
+  mandar (até uns 3 milhões de pontos e 1,4 MB), para chegarem rápido pela internet do celular.
+- A mesa guarda até 40 pistas à vista, e as imagens se apagam com ela (no fim da mesa ou depois de 6 horas
+  sem uso).
+- Quem está com uma versão mais antiga do app não recebe as pistas: vê o aviso "Versão nova do app · toque
+  para atualizar", e elas chegam depois da atualização.
+- **Apontar** (um toque na imagem acende um círculo naquele ponto, para todos que a estão vendo) vem no
+  próximo envio.
+
 ### Quando a conexão cai
 
 - O app reconecta sozinho e volta para o mesmo lugar, com o histórico. Fechar o app e abrir de novo
@@ -455,14 +521,13 @@ estiverem rolando quando ela abrir, o resultado sai normalmente.
   defeito (copie da tabela de armas do livro). O valor, a metade e o quinto são os da perícia: mudando a
   perícia, a arma acompanha. A lista de perícias da arma mostra primeiro as que estão na ficha; as
   outras valem o valor inicial.
-  - No dano, escreva **DX** onde entra o Dano Extra, como em `1d8 + DX`: o app mostra a conta pronta
-    embaixo (`1d8 + 1d4`; na versão 1.8, dentro do botão **Dano**). Uma conta como `DX/2` fica como foi
-    escrita.
-  - Na versão 1.8, cada arma tem também os botões **Ataque** e **Dano** (veja "Atacar com uma arma").
+  - No dano, escreva **DX** onde entra o Dano Extra, como em `1d8 + DX`: o botão **Dano** mostra a conta
+    pronta (`1d8 + 1d4`). Uma conta como `DX/2` fica como foi escrita.
+  - Os botões **Ataque** e **Dano** de cada arma servem para rolar (veja "Atacar com uma arma").
 - **Perícias:** em branco, cada perícia fica com o valor inicial, que aparece ao lado do nome. Escreva
   o valor final de quem recebeu pontos. A caixinha à esquerda marca a perícia usada com sucesso, para
-  a evolução (o Mythos de Cthulhu e o Nível de Crédito não têm); na versão 1.8, o app também marca
-  sozinho quando um teste dá certo. Em Arte e Ofício, Ciência, Língua, Pilotar e Sobrevivência, escreva a
+  a evolução (o Mythos de Cthulhu e o Nível de Crédito não têm); o app também marca sozinho quando um
+  teste dá certo. Em Arte e Ofício, Ciência, Língua, Pilotar e Sobrevivência, escreva a
   especialidade embaixo do nome.
 - **Adicionar perícia** (embaixo da lista): especializações com o valor inicial próprio (Lutar com
   Espadas, 20%; Armas de Fogo com Arcos, 15%…), as de Arte e Ofício e Ciência, as incomuns (como
@@ -483,7 +548,7 @@ estiverem rolando quando ela abrir, o resultado sai normalmente.
   Crédito** (nas perícias, na frente) e da época, e aparecem apagados. Quando mudarem no jogo, escreva
   por cima; apagando o que escreveu, volta a conta. Em **Detalhes**, de que é feito o patrimônio.
 
-### Rolar um teste pela ficha (versão 1.8, por enquanto só no endereço de teste)
+### Rolar um teste pela ficha
 
 Os nomes com um **dadinho** na frente se tocam para rolar: as perícias, as características, a **SAN** e a
 **Sorte**.
@@ -537,7 +602,7 @@ grupo combinar:
   mais de uma ficha no aparelho, o nome dela aparece na frente ("Carniçal: Furtividade"). Numa rolagem
   **aberta** do Guardião, os jogadores veem só "Furtividade": o nome da ficha não vai.
 
-### Atacar com uma arma (versão 1.8, por enquanto só no endereço de teste)
+### Atacar com uma arma
 
 Na ficha, cada arma tem dois botões, **Ataque** e **Dano**, e o Desarmado também.
 
@@ -617,11 +682,15 @@ normal.
 - na mesa compartilhada: o nome do investigador e os valores dele, os últimos rótulos, a mesa em que
   você está, as rolagens esperando conexão e uma chave sorteada que identifica o aparelho;
 - as fichas dos investigadores, ao lado dos valores;
-- no aparelho do Guardião, os alertas da mesa atual, que se apagam ao encerrar a mesa.
+- no aparelho do Guardião, os alertas da mesa atual, que se apagam ao encerrar a mesa;
+- as pistas (na versão 1.9): as que o Guardião preparou, com as imagens, e as que cada jogador recebeu, até
+  ele apagar (ou o Guardião recolher).
 
 **Na mesa compartilhada** (no servidor, só enquanto a mesa existe): o código, a escolha de quem vê
 os valores, os nomes dos investigadores e os valores deles, um resumo da chave de cada aparelho (a
-chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardião encerra a mesa ou depois de 6 horas sem uso.
+chave mesmo nunca sai do aparelho), as rolagens e as pistas mostradas (o nome, a quem e a imagem; uma pista
+recolhida perde a imagem na hora). Tudo se apaga quando o Guardião encerra a mesa ou depois de 6 horas sem
+uso. As imagens não ficam num endereço público: só os aparelhos da mesa que podem vê-las conseguem baixá-las.
 
 - Ninguém cria conta. Não se pede e-mail, telefone nem nome real.
 - O servidor não grava registros (logs) nem endereços de internet.
@@ -641,7 +710,7 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
 - Se o número do canto não mudar alguns minutos depois de uma atualização, feche o app de vez e
   abra de novo.
 - Na primeira vez que se abre, ainda não há cópia, e cada arquivo vem da internet. Se um deles trava no
-  caminho, a versão 1.8 percebe (10 segundos sem chegar nada) e abre de novo sozinha, da cópia.
+  caminho, o app percebe (10 segundos sem chegar nada) e abre de novo sozinho, da cópia (desde a versão 1.8).
 
 | Versão | Publicada em | O que trouxe |
 | --- | --- | --- |
@@ -653,7 +722,7 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
 | 1.5 | 14/11/2026 | Os avisos dos alertas somem sozinhos e o histórico só apaga no "Apagar"; no PC, a folha dos valores não fecha mais ao clicar num campo |
 | 1.6 | 15/11/2026 | A logo nova, em 3D, nos ícones do app e na prévia dos links (o convite da mesa) |
 | 1.7 | 13/12/2026 | A ficha do investigador, frente e verso, que se salva em arquivo e em PDF; o nome novo, BadLuck, com endereço novo; o alto da tela livre para os dados |
-| 1.8 | em teste | Rolar um teste tocando na ficha, com o nível de sucesso no resultado e a marca da evolução; o ataque e o dano de cada arma; a primeira abertura se recupera sozinha quando a internet trava num arquivo |
+| 1.8 | 14/12/2026 | Rolar um teste tocando na ficha, com o nível de sucesso no resultado e a marca da evolução; o ataque e o dano de cada arma; a primeira abertura se recupera sozinha quando a internet trava num arquivo |
 
 ## 13. Limitações atuais
 
@@ -669,7 +738,7 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
 - Bônus e penalidade só no d100, até 2 de cada.
 - O d3 só vem pelo atalho 1d3: dá para somar outros dados a ele, mas não montar 2d3.
 - Rolando o d100 direto, sem passar pela ficha, o app não sabe o valor da perícia: mostra só o crítico
-  (01) e o desastre (100). O nível de sucesso vem dos testes pela ficha (versão 1.8).
+  (01) e o desastre (100). O nível de sucesso vem dos testes pela ficha.
 - Fora da mesa compartilhada não há histórico: o resultado some depois de alguns segundos.
 
 **Aparelhos**
@@ -728,6 +797,17 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
   - o PV não desce abaixo de zero, então o app não vê se um golpe passou do PV máximo;
   - ficam só no aparelho do Guardião: em outro aparelho, ele não vê os alertas de antes;
   - não há alertas de Sorte nem de PM.
+- Documentos e pistas (versão 1.9, no endereço de teste):
+  - só imagens: não há PDF, texto nem som. Um formato que o navegador não abre (como o HEIC, no computador)
+    é recusado com um aviso;
+  - o app reduz as imagens: num mapa muito grande, cheio de letras miúdas, elas podem perder um pouco de
+    nitidez;
+  - as preparadas ficam no aparelho em que foram escolhidas: não passam para outro aparelho, nem do teste
+    para o oficial;
+  - até 40 pistas à vista numa mesa, com nomes de até 40 letras;
+  - mostrar e receber precisam de internet; reler, não;
+  - "Recolher" tira a pista da lista dos jogadores, mas não desfaz o que eles já viram (nem um print);
+  - o apontar ainda não existe: vem no próximo envio.
 - A mesa roda num servidor no leste dos Estados Unidos (o atraso é de uma fração de segundo), no
   plano gratuito do Cloudflare. Se um limite diário estourar (muito improvável numa sessão), a mesa
   compartilhada para até as 21h de Brasília; rolar sozinho continua funcionando.
@@ -745,20 +825,20 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
 - Fica só no aparelho: para outro aparelho, salve em arquivo e abra lá.
 - O Guardião não vê as fichas, só os valores.
 - O app faz um PDF, mas não lê nenhum: nem o que ele mesmo fez, nem uma ficha em PDF já preenchida.
-- Testes pela ficha (versão 1.8):
+- Testes e armas pela ficha:
   - o app não sabe a dificuldade que o Guardião pediu, não compara testes resistidos, não gasta Sorte e
     não desconta a SAN perdida: ele só diz o nível de cada rolagem;
   - nas armas, ele não conta a munição, não tira PV de ninguém e não sabe quais perfuram. O dano de um
     sucesso extremo e o defeito seguem as regras da 7ª edição que conferimos fora do livro: vale conferir com
     o capítulo de combate. O dano de uma arma cabe em até 8 dados, do d3 ao d20;
   - a evolução (rolar 1D100 para cada perícia marcada, no fim da aventura) ainda é feita à mão;
-  - quem está com a versão 1.7 na mesma mesa vê o nível escrito, sem a cor.
+  - quem ainda está com a versão 1.7 na mesma mesa vê o nível escrito, sem a cor.
 
 ## 14. Problemas comuns
 
 | O que aparece | O que fazer |
 | --- | --- |
-| Na primeira vez que se abre, a tela fica preta, parada em "Preparando a mesa…" | A internet travou num arquivo. Na versão 1.8, espere uns 20 segundos: o app abre de novo sozinho. Na 1.7, ou se ele não abrir, feche e abra de novo (ou recarregue a página) |
+| Na primeira vez que se abre, a tela fica preta, parada em "Preparando a mesa…" | A internet travou num arquivo. Espere uns 20 segundos: o app abre de novo sozinho. Se ele não abrir, feche e abra de novo (ou recarregue a página) |
 | O número do canto continua o antigo depois de uma atualização | Espere alguns minutos, feche o app de vez e abra de novo |
 | "O app mudou de endereço" | O ícone é do endereço antigo: siga os passos do aviso para instalar o novo e apague o antigo |
 | "404" ou "página não encontrada" | Confira o endereço: é tudo em letras minúsculas, `webersoncosta.github.io/badluck` |
@@ -796,6 +876,13 @@ chave mesmo nunca sai do aparelho) e as rolagens. Tudo se apaga quando o Guardi�
 | "App desatualizado · toque para atualizar e voltar à mesa" | Toque no aviso |
 | O seu nome aparece duas vezes na lista | Você entrou por outro caminho (outro navegador). Volte pelo de antes; o lugar a mais continua ocupado |
 | "O Guardião encerrou a mesa" ou "A mesa se apagou depois de horas sem uso" | A mesa acabou; para jogar de novo, o Guardião cria outra |
+| "Não consegui abrir foto.heic. Experimente uma foto ou um print (JPG ou PNG)." | O navegador não abre esse formato: tire um print da imagem, ou salve como JPG ou PNG |
+| "Este aparelho não deixou guardar as imagens…" | O navegador está sem espaço, ou numa janela anônima: as imagens valem só até o app fechar. Libere espaço, ou use uma janela normal |
+| "Esta mesa já tem 40 pistas à vista." | Recolha alguma para mostrar outra |
+| "A imagem desta pista não está mais neste aparelho." | Os dados do navegador foram apagados: apague a pista e escolha a imagem de novo |
+| "Não consegui abrir a imagem. Confira a internet." | Confira a internet e toque em **Tentar de novo** |
+| O botão **Pistas** não aparece | Ele é só do Guardião, dentro da mesa. Antes de criar a mesa, use **Preparar as pistas da sessão**, na folha da **Mesa** |
+| Uma pista sumiu da lista | O Guardião a recolheu (apareceu o aviso "O Guardião recolheu…") |
 
 ## 15. O que vem por aí
 
@@ -809,11 +896,13 @@ jogo é por voz no Discord, então só vale construir o que faz algo que a voz n
   criada dentro do app, frente e verso, com as contas feitas, salva e aberta em arquivo e salva em PDF,
   publicada na versão 1.7 (veja "Ficha do investigador"). Depois, talvez: rolar as características com os dados, guiar a idade e
   a ocupação, o Guardião ver as fichas e ler uma ficha em PDF já preenchida.
-- **Em teste (fase 5), a ficha, segundo degrau:** perícias, características, SAN e Sorte que se tocam para
+- **Feita (fase 5), a ficha, segundo degrau:** perícias, características, SAN e Sorte que se tocam para
   rolar, com o nível de sucesso (veja "Rolar um teste pela ficha"), e o ataque e o dano das armas (veja
-  "Atacar com uma arma").
-- **Fase 6, documentos e pistas:** o Guardião carrega imagens (mapas, cartas, fotos) e mostra para
-  todos ou para jogadores escolhidos, com um "apontar" num ponto da imagem.
+  "Atacar com uma arma"), publicados na versão 1.8. Depois, talvez: a evolução guiada no fim da aventura,
+  gastar Sorte num teste que falhou por pouco e comparar um teste resistido.
+- **Em teste (fase 6), documentos e pistas:** o Guardião prepara imagens (mapas, cartas, fotos) e mostra
+  para todos ou para jogadores escolhidos, na versão 1.9, no endereço de teste (veja "Documentos e pistas").
+  O "apontar" num ponto da imagem vem no próximo envio.
 - **Fase 7, polimento e atmosfera:** as velas reagindo ao jogo (rolagem secreta, perda de Sanidade),
   trilha sonora e efeitos do Guardião.
 - **Guardada para depois:** a mesa ritual 3D, com a visão da mesa inteira. Na sessão, a lista de

@@ -1,7 +1,8 @@
 // A ligação do app com a mesa compartilhada (o servidor fica em server/): criar a mesa, entrar,
 // manter a conexão viva e voltar sozinho quando ela cai. Não mexe na tela: conta o que aconteceu
-// por onEvent ({ type: 'status' | 'room' | 'members' | 'roll' | 'counters' | 'error' | 'removed' |
-// 'ended', ... }).
+// por onEvent ({ type: 'status' | 'room' | 'members' | 'roll' | 'counters' | 'clue' | 'recalled' |
+// 'error' | 'removed' | 'ended', ... }). As imagens das pistas vão e vêm por fora dela (showClue e
+// clueImage).
 
 export const PROTOCOL = 1;      // o mesmo do servidor (server/room.js)
 const PING_EVERY = 25000;       // um "ping" a cada 25 s mantém a conexão aberta nas redes de celular
@@ -20,7 +21,7 @@ function randomKey(size) {
 // serve para reconhecer o aparelho quando ele volta.
 export const newDevice = () => randomKey(32);
 
-// Número de uma rolagem: com ele, a mesa reconhece a mesma rolagem mandada duas vezes.
+// Número de uma rolagem: com ele, a mesa reconhece a mesma rolagem mandada duas vezes. Cada pista tem o seu.
 export const newRollId = () => randomKey(16);
 
 // Código da mesa: 6 letras e números, sem os que se confundem (as mesmas regras do servidor).
@@ -45,6 +46,33 @@ export async function createRoom(server, device, name, rules) {
   if (!res.ok || !body.code) throw new Error(body.error || 'invalid');
   return body.code;
 }
+
+// As pistas viajam por pedidos à parte, e não pela conexão ao vivo: numa internet fraca, uma imagem
+// seguraria as rolagens atrás dela. Os dois lançam o motivo quando não dá ('offline', 'removed'…).
+const CLUE_WAIT = 60000;   // sem terminar nesse tempo, a internet travou
+
+async function clueRequest(server, code, action, body) {
+  let res;
+  try {
+    res = await fetch(`${server}/rooms/${code}/${action}`, { method: 'POST', body, signal: AbortSignal.timeout?.(CLUE_WAIT) });
+    if (res.ok) return await (action === 'image' ? res.arrayBuffer() : res.json());
+  } catch (e) {
+    throw new Error('offline');
+  }
+  throw new Error((await res.json().catch(() => ({}))).error || 'invalid');
+}
+
+// O Guardião mostra uma pista ({ id, title, to }, em que to é 'all' ou a lista dos lugares). image: o
+// JPEG (os bytes), que só precisa ir se a mesa ainda não o tem. Devolve a pista como a mesa a guardou.
+export async function showClue(server, code, device, clue, image) {
+  const form = new FormData();
+  form.append('data', JSON.stringify({ device, ...clue }));
+  if (image) form.append('image', new Blob([image], { type: 'image/jpeg' }));
+  return (await clueRequest(server, code, 'show', form)).clue;
+}
+
+// A imagem de uma pista que este aparelho pode ver.
+export const clueImage = (server, code, device, id) => clueRequest(server, code, 'image', JSON.stringify({ device, id }));
 
 // Entra numa mesa (ou volta para ela) e fica conectado até leave(). Se a conexão cai, tenta de
 // novo sozinho, com esperas cada vez maiores, e na hora em que o app volta para a tela ou a

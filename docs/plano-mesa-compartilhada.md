@@ -24,8 +24,8 @@ criada dentro do app, num formulário com as contas feitas, salva e aberta em ar
 **Foi publicada na versão 1.7, em 13/12/2026**; veja "Fase 4: a ficha do investigador", no fim do arquivo.
 
 Em 14/12/2026, com o capítulo de regras do livro, começou a fase 5: tocar na ficha para rolar um teste, com o
-nível de sucesso, e atacar com as armas dela. Os dois envios estão **no endereço de teste** ("teste 28" e
-"teste 30"); veja "Fase 5: os testes pela ficha", no fim do arquivo.
+nível de sucesso, e atacar com as armas dela. Weberson testou os dois envios ("teste 28" e "teste 30") no mesmo
+dia. **Foi publicada na versão 1.8, em 14/12/2026**; veja "Fase 5: os testes pela ficha", no fim do arquivo.
 
 ## Prioridades depois da primeira sessão (14/11/2026)
 
@@ -37,16 +37,17 @@ faz algo que a voz não faz.
 **Nova ordem das fases.** Na lista de Weberson são os itens 1 a 5; como as fases 1 (o plano) e 2 (a
 sala) já foram feitas, aqui eles viram as fases 3 a 7:
 
-3. **Painel do Guardião, versão enxuta** (esta etapa): alertas e remover lugar.
+3. **Painel do Guardião, versão enxuta** (publicado na versão 1.4): alertas e remover lugar.
 4. **Ficha, primeiro degrau:** carregar a ficha em Markdown e ver dentro do app; PDF só para
    visualizar. (Mudou em 10/12/2026: a ficha é criada no app, e os contadores já saem dela; veja
    "Fase 4", no fim do arquivo.)
 5. **Ficha, segundo degrau:** perícias tocáveis com nível de sucesso e contadores ligados à tabela
    "Valores derivados" da ficha em Markdown. (Os contadores já saem da ficha desde a fase 4. As perícias
-   tocáveis estão em teste desde 14/12/2026; veja "Fase 5", no fim do arquivo.)
+   tocáveis e as armas foram publicadas na versão 1.8; veja "Fase 5", no fim do arquivo.)
 6. **Documentos e pistas:** o Guardião carrega imagens (mapas, cartas, fotos) e revela para todos ou
    para jogadores específicos, usando a visibilidade que já existe; com um "apontar" num ponto da
-   imagem.
+   imagem. (Começada em 14/12/2026: o primeiro envio, sem o apontar, está no endereço de teste; veja
+   "Fase 6", no fim do arquivo.)
 7. **Polimento e atmosfera:** velas da cena atual reagindo ao jogo (rolagem secreta, perda de
    Sanidade), trilha sonora e efeitos do Guardião.
 
@@ -414,8 +415,8 @@ mesa adapta. Virou a regra do projeto para tudo o que mexe com regras: **o app c
 decide é a mesa.** Ele não pergunta a dificuldade, não bloqueia nada, e tudo o que faz sozinho se desfaz com um
 toque.
 
-**A proposta** (explicada a Weberson em 13/12/2026 e começada com o ajuste acima; as escolhas pequenas ainda
-esperam o teste no celular)
+**A proposta** (explicada a Weberson em 13/12/2026, começada com o ajuste acima e testada por Weberson em
+14/12/2026, com os dois envios: "Funcionou bem nos meus testes")
 
 - Tocar no nome de uma perícia fecha a ficha e deixa o d100 pronto; bônus, penalidade e quem vê são
   escolhidos como sempre, e quem joga lança tocando na mesa.
@@ -482,3 +483,53 @@ dados do dano na mesa."
 **Ideias que o capítulo trouxe, sem prioridade:** a fase de evolução guiada (no fim da aventura, 1D100 para
 cada perícia marcada e +1D10 em quem passa do valor), gastar Sorte num teste que falhou por pouco e comparar
 um teste resistido.
+
+## Fase 6: documentos e pistas (14/12/2026)
+
+**O combinado** (explicado a Weberson e começado com o "Pode começar" dele, com as sugestões abaixo)
+
+- **Antes da sessão**, o Guardião escolhe as imagens e dá um nome a cada uma. Elas ficam só no aparelho dele
+  até a hora de mostrar.
+- **Na hora certa**, ele toca em "Mostrar", e a imagem abre sozinha na tela de quem pode ver. Dá para ampliar
+  com os dedos. Quem estiver no meio de um lance ou com a ficha aberta recebe só um aviso.
+- **Apontar** (o segundo envio): um toque na imagem acende um círculo naquele ponto, para todos que a estão
+  vendo.
+- **Depois**, cada jogador tem a lista do que recebeu, para reler. "Recolher" tira da lista, mas quem já viu, já
+  viu.
+- As três escolhas, com as sugestões aceitas: quando só um jogador recebe, os outros ficam sabendo, sem saber o
+  quê; todos que estão vendo a imagem podem apontar; as pistas recebidas ficam no aparelho do jogador depois do
+  fim da mesa.
+- O prometido: continua de graça, sem cartão; o app reduz cada imagem antes de mandar; as imagens não ficam
+  públicas, e o servidor as apaga com o fim da mesa; quem está com a versão antiga não vê as pistas até
+  atualizar, e o app avisa; as preparadas no computador só são mostradas do computador; tudo o que já funciona
+  é testado de novo antes de publicar.
+
+**Como foi feito** (primeiro envio, "teste 31")
+
+- **As imagens não passam pela conexão ao vivo.** Numa internet fraca, uma imagem de 1 MB seguraria as
+  rolagens atrás dela. Elas vão e voltam por pedidos à parte: o Guardião manda a imagem para a mesa
+  (`/rooms/<código>/show`, um formulário com os dados e o JPEG), e cada um que pode ver a baixa
+  (`/rooms/<código>/image`). Pela conexão ao vivo vai só o aviso (`clue`), com o nome para quem pode ver e só um
+  sinal (`{ id, at, to }`) para os outros.
+- **A proteção é no servidor**, como nas rolagens: o nome e a imagem nunca chegam ao aparelho de quem não pode
+  ver. Pedir a imagem de uma pista que não pode ver dá a mesma resposta que pedir uma que não existe.
+- Mostrar de novo, a mais alguém, só acrescenta gente: a imagem não vai outra vez. Recolher apaga o nome e a
+  imagem na mesa, e fica só a marca de que ela foi recolhida, para tirá-la da lista de quem volta.
+- Limites da mesa: até 40 pistas à vista, imagens de até 1,5 MB (só JPEG; o app manda até 1,4 MB) e nomes de
+  até 40 letras.
+- **O protocolo não mudou** (continua 1): um app 1.8 ignora as mensagens novas e recebe o aviso de versão nova.
+  Testado.
+- **No aparelho**, as pistas ficam num banco do navegador (IndexedDB), e não no `localStorage`, que guarda
+  pouco: as preparadas, com as imagens, e as recebidas, com as miniaturas.
+- O app reduz cada imagem antes de guardar: até 3 milhões de pontos, em JPEG de no máximo 1,4 MB (diminui a
+  qualidade e, se preciso, o tamanho, até caber).
+- Testado no computador com a mesa rodando no próprio computador (`tools/mesa-local.mjs`), com o Guardião no
+  PC e jogadores em celulares simulados, um deles na 1.8: as imagens reduzidas, o aviso para quem estava ocupado,
+  o ampliar, o recolher, mostrar de novo, voltar para a mesa, colar um print, o fim da mesa e reler sem internet.
+  Sem navegador: `tests/pistas.test.js` e, no servidor, os testes das salas e dos aparelhos simulados (também
+  com dez imagens perto do limite, para conferir o tempo de cada pedido no Cloudflare).
+
+**O plano gratuito do Cloudflare** (conferido na documentação em 14/12/2026): até 5 GB guardados na conta (uma
+mesa cheia de pistas tem uns 60 MB, e se apaga com o fim da mesa), até 100 MB por pedido e até 8 MB por imagem
+guardada. O tempo de processamento de cada pedido é o ponto a conferir na mesa de teste publicada: a
+documentação dá 10 ms nos Workers gratuitos e não deixa claro quanto vale para as salas.

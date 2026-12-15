@@ -149,6 +149,35 @@ export const cleanRules = input => ({ counters: input?.counters === 'all' ? 'all
 // Quem vê os contadores de um lugar: o próprio, o Guardião e, se a regra da mesa deixar, os outros.
 export const seesCounters = (viewer, owner, rules) => viewer === owner || viewer === GUARDIAN || rules.counters === 'all';
 
+// As pistas: imagens que o Guardião mostra a todos ou a alguns jogadores (uma carta, um mapa, uma foto).
+export const MAX_CLUES = 40;        // de cada vez, numa mesa (as recolhidas não contam)
+export const MAX_IMAGE = 1500000;   // bytes: o app reduz cada imagem antes de mandar
+export const MAX_TITLE = 40;
+
+// O pedido do Guardião para mostrar uma pista, conferido: o número dela, o nome, que os jogadores leem, e
+// quem vê ('all', ou os lugares escolhidos, que precisam ser de jogadores desta mesa). null se não servir.
+export function readShow(msg, seats) {
+  const id = typeof msg?.id === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(msg.id) ? msg.id : null;
+  const title = cleanText(msg?.title, MAX_TITLE);
+  const chosen = Array.isArray(msg?.to) ? msg.to : [];
+  const to = msg?.to === 'all' ? 'all' : seats.filter(s => s.role === 'player' && chosen.includes(s.seat)).map(s => s.seat);
+  return id && title && to.length ? { id, title, to } : null;
+}
+
+// As imagens chegam sempre em JPEG: o app converte. Outra coisa não passa (a mesa não guarda arquivos).
+export const isJpeg = bytes => bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+
+// Quem já via continua vendo: mostrar de novo só acrescenta gente.
+export const widen = (to, more) => (to === 'all' || more === 'all' ? 'all' : [...new Set([...to, ...more])]);
+
+export const seesClue = (clue, seat) => seat === GUARDIAN || clue.to === 'all' || clue.to.includes(seat);
+
+// O que um lugar da mesa recebe de uma pista: ela (o nome; a imagem, só quem vê pode pedir), ou só o sinal
+// de que o Guardião mostrou algo a alguém, sem dizer o quê.
+export function clueFor(clue, seat) {
+  return seesClue(clue, seat) ? { id: clue.id, at: clue.at, title: clue.title, to: clue.to } : { id: clue.id, at: clue.at, to: clue.to };
+}
+
 // O lugar que o Guardião tirou da mesa continua na lista, com o papel REMOVED: sem aparelho, sem
 // valores e sem conexão, só com o nome, para o histórico continuar dizendo quem rolou.
 export const REMOVED = 'removed';

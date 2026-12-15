@@ -10,16 +10,16 @@
 // ficou lá (tools/endereco-antigo), e por isso os nomes daqui são outros.
 const TEST = self.location.pathname.toLowerCase().startsWith('/badluck-teste/');
 const PREFIX = TEST ? 'badluck-teste-v' : 'badluck-v';
-const RELEASE = 30;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
+const RELEASE = 31;   // suba a cada envio (teste ou oficial): é o que avisa os aparelhos que há versão nova
 const CACHE = PREFIX + RELEASE;
 const APP_FILES = [
   './', 'index.html', TEST ? 'manifest-teste.webmanifest' : 'manifest.webmanifest',
   'src/app.css', 'src/vendor.js', 'src/version.js', 'src/main.js',
   'src/room-panel.js', 'src/room-log.js', 'src/room-label.js', 'src/room-counters.js', 'src/room-alerts.js',
-  'src/character-sheet.js',
-  'src/lib/util.js', 'src/lib/canvas.js', 'src/lib/pdf.js',
+  'src/room-clues.js', 'src/image-view.js', 'src/character-sheet.js',
+  'src/lib/util.js', 'src/lib/canvas.js', 'src/lib/pdf.js', 'src/lib/picture.js',
   'src/core/polyhedra.js', 'src/core/dice-sets.js', 'src/core/formula.js', 'src/core/physics.js', 'src/core/stage.js',
-  'src/core/room-link.js', 'src/core/counters.js', 'src/core/counter-watch.js',
+  'src/core/room-link.js', 'src/core/counters.js', 'src/core/counter-watch.js', 'src/core/clue-store.js',
   'src/themes/index.js',
   'src/themes/arkham/theme.js', 'src/themes/arkham/theme.css', 'src/themes/arkham/scene.js',
   'src/themes/arkham/dice-look.js', 'src/themes/arkham/audio.js', 'src/themes/arkham/rules.js',

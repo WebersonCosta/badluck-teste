@@ -137,6 +137,8 @@
       <button type="button" class="toggle room-chip" id="btnLabel">Rótulo</button>
       <button type="button" class="toggle room-chip" id="btnLog">Rolagens<span class="count" id="logCount"></span></button>
       <button type="button" class="toggle room-chip" id="btnCounters" hidden></button>
+      <!-- só o Guardião: as pistas, para mostrar (room-clues.js) -->
+      <button type="button" class="toggle room-chip" id="btnClues" hidden>Pistas</button>
     </div>
     <div class="slot">
       <div class="modes" id="modes" role="group"></div>
@@ -209,6 +211,11 @@
         <button type="button" class="sheet-save is-quiet" id="btnCreateClosed"></button>
         <button type="button" class="sheet-save is-quiet" id="btnCreateOpen">Sim: todos veem</button>
       </div>
+      <!-- as pistas (room-clues.js): o Guardião as prepara antes da sessão; o jogador relê as que recebeu -->
+      <div class="clue-links">
+        <button type="button" class="link-button" id="btnPrepare">Preparar as pistas da sessão</button>
+        <button type="button" class="link-button" id="btnReread" hidden></button>
+      </div>
       <p class="table-note">Sem cadastro: na mesa vai só o nome do personagem. A mesa se apaga sozinha
         6 horas depois do último uso.</p>
     </div>
@@ -234,6 +241,14 @@
       </div>
       <ol class="members" id="tableMembers"></ol>
       <table class="values" id="tableValues" hidden></table>
+      <!-- para o jogador: as pistas que o Guardião mostrou nesta mesa, num toque (room-clues.js) -->
+      <div class="clue-strip" id="clueStrip" hidden>
+        <div class="members-head">
+          <p class="sheet-label">Pistas</p>
+          <button type="button" class="link-button" id="btnAllClues">ver todas</button>
+        </div>
+        <div class="clue-thumbs" id="clueThumbs"></div>
+      </div>
       <p class="sheet-label">Rolagens</p>
       <div class="log-box">
         <ol class="log" id="roomLog"></ol>
@@ -295,6 +310,71 @@
       <input type="file" id="charFile" hidden>
     </div>
   </div>
+
+  <!-- as pistas da mesa compartilhada (room-clues.js): as que o Guardião prepara e mostra, ou as que o
+       jogador recebeu -->
+  <div class="sheet at-top clues-sheet" id="cluesSheet" hidden role="dialog" aria-modal="true" aria-labelledby="cluesHead" data-mode="mine">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <p class="sheet-title" id="cluesHead">Pistas</p>
+        <button type="button" class="toggle" id="btnCloseClues">Fechar</button>
+      </div>
+      <div class="clues-part clues-mine">
+        <p class="table-note" id="cluesIntro"></p>
+        <button type="button" class="sheet-save" id="btnAddClues">Escolher imagens</button>
+        <p class="table-note" id="cluesAddHint">No computador, dá também para colar um print (Ctrl+V) ou arrastar imagens para cá.</p>
+        <p class="table-status" id="cluesMsg" role="status" hidden></p>
+        <ol class="clues" id="cluesMine"></ol>
+        <p class="sheet-empty" id="cluesMineEmpty">Nenhuma ainda.</p>
+      </div>
+      <div class="clues-part clues-got">
+        <ol class="clues" id="cluesGot"></ol>
+        <p class="sheet-empty" id="cluesGotEmpty"></p>
+      </div>
+      <input type="file" id="clueFile" accept="image/*" multiple hidden>
+    </div>
+    <!-- o nome, quem vê e os botões da pista aberta: vão para baixo da linha dela -->
+    <div class="clue-tools" id="clueTools" hidden>
+      <label class="field">
+        <span>Nome (os jogadores veem)</span>
+        <input id="clueName" maxlength="40" enterkeyhint="next" autocapitalize="sentences" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="clue-show" id="clueShowBox">
+        <p class="sheet-label">Quem vê</p>
+        <div class="clue-who" id="clueWho" role="group" aria-label="Quem vê"></div>
+        <button type="button" class="sheet-save" id="btnShowClue"></button>
+      </div>
+      <p class="table-note" id="clueOutside"></p>
+      <p class="table-error" id="clueTrouble" role="alert" hidden></p>
+      <div class="clue-actions">
+        <button type="button" class="link-button" id="btnSeeClue">Ver grande</button>
+        <button type="button" class="link-button is-danger" id="btnRecallClue" hidden>Recolher</button>
+        <button type="button" class="link-button is-danger" id="btnDeleteClue">Apagar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- uma pista na tela inteira, para ler e ampliar (image-view.js) -->
+  <div class="sheet clue-view" id="clueView" hidden role="dialog" aria-modal="true" aria-labelledby="clueTitle">
+    <div class="clue-view-head">
+      <div class="clue-view-text">
+        <p class="sheet-title" id="clueTitle"></p>
+        <p class="table-note" id="clueNote"></p>
+      </div>
+      <button type="button" class="toggle" id="btnCloseClue">Fechar</button>
+    </div>
+    <div class="clue-stage" id="clueStage">
+      <img id="clueImage" alt="" hidden draggable="false">
+      <div class="clue-wait">
+        <p class="table-status" id="clueWait" aria-live="polite"></p>
+        <button type="button" class="sheet-save is-quiet" id="btnClueRetry" hidden>Tentar de novo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- os avisos das pistas, no alto, por cima de tudo: a que chegou com a pessoa ocupada (um toque abre) e
+       o que o Guardião mostrou aos outros (room-clues.js) -->
+  <div class="clue-news" id="clueNews" aria-live="polite"></div>
 
   <script type="module" src="src/main.js"></script>
 </body>
