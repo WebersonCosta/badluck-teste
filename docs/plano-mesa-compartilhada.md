@@ -46,8 +46,7 @@ sala) já foram feitas, aqui eles viram as fases 3 a 7:
    tocáveis e as armas foram publicadas na versão 1.8; veja "Fase 5", no fim do arquivo.)
 6. **Documentos e pistas:** o Guardião carrega imagens (mapas, cartas, fotos) e revela para todos ou
    para jogadores específicos, usando a visibilidade que já existe; com um "apontar" num ponto da
-   imagem. (Começada em 14/12/2026: o primeiro envio, sem o apontar, está no endereço de teste; veja
-   "Fase 6", no fim do arquivo.)
+   imagem. (Publicada na versão 1.9, em 15/12/2026, com o apontar; veja "Fase 6", no fim do arquivo.)
 7. **Polimento e atmosfera:** velas da cena atual reagindo ao jogo (rolagem secreta, perda de
    Sanidade), trilha sonora e efeitos do Guardião.
 
@@ -58,7 +57,8 @@ de rolagens foi suficiente.
 rolagem de grupo; rolar em segredo por um jogador com nível de sucesso (depende da ficha); teste de
 Sanidade guiado; Sorte do grupo (rola quem tem a menor Sorte); NPCs salvos para rolagens secretas (desde a
 fase 5, o Guardião já pode fazer fichas para eles e rolar por elas); referência rápida de regras escrita com
-texto próprio; criação guiada de personagem; outros temas e sistemas.
+texto próprio; criação guiada de personagem; outros temas e sistemas; a névoa no mapa com marcadores
+(atualização futura, pedida em 18/12/2026; veja "Mapa com marcadores", no fim do arquivo).
 
 ## Sala e entrada
 
@@ -550,7 +550,8 @@ um teste resistido.
   lugar da imagem em telas diferentes; dois toques ampliaram e arrastar andou pela imagem sem apontar; o
   círculo na borda levou até o ponto; com a internet lenta, o ponto que chegou antes da imagem apareceu quando
   ela chegou. Sem navegador: `tests/pistas.test.js` (as contas do ponto e da borda) e, no servidor, os testes
-  das salas e dos aparelhos simulados (quem recebe o ponto, quem não recebe, o que é recusado).
+  das salas e dos aparelhos simulados (quem recebe o ponto, quem não recebe, o que é recusado). No endereço de
+  teste publicado, com a mesa de teste, o ponto foi de um aparelho ao outro em uns 0,65 s.
 
 **O plano gratuito do Cloudflare** (conferido na documentação em 14/12/2026): até 5 GB guardados na conta (uma
 mesa cheia de pistas tem uns 60 MB, e se apaga com o fim da mesa), até 100 MB por pedido e até 8 MB por imagem
@@ -559,4 +560,59 @@ claro quanto vale para as salas) foi conferido na mesa de teste publicada: dez i
 voltaram inteiras, sem nenhuma recusa.
 
 **No endereço de teste** desde 14/12/2026 ("teste 31"), com a mesa de teste nova: conferido com um Guardião num
-PC e uma jogadora num celular, e com a chegada do envio a quem tinha o de antes. Falta o teste de Weberson.
+PC e uma jogadora num celular, e com a chegada do envio a quem tinha o de antes.
+
+**Publicada na versão 1.9** (15/12/2026), com o apontar, depois do "Pode publicar" de Weberson. A mesa oficial
+foi atualizada antes do app (uma sala criada pelo servidor antigo continua funcionando com o novo), e no endereço
+oficial, com a mesa oficial, a pista e o apontar foram conferidos entre um PC e um celular.
+
+## Mapa com marcadores (em conversa desde 18/12/2026)
+
+**O pedido.** Depois de ver a 1.9, um colega do grupo perguntou se dava para usar as pistas para subir mapas,
+com os jogadores pondo imagens dos personagens e posicionando-as no mapa. Weberson: "Vamos conversar primeiro,
+antes de tomar qualquer decisão." Nada foi começado.
+
+**A proposta** (explicada a Weberson em 18/12/2026; pode mudar)
+
+- O mapa é uma pista que o Guardião marca como mapa: herda o preparar, o quem vê, o recolher e o reler. Quem vê
+  o mapa vê todos os marcadores dele; quem não vê não recebe nada (a proteção no servidor, como nas pistas).
+- Cada investigador tem um marcador redondo, com o retrato e a borda na cor do lugar (a mesma do apontar); sem
+  retrato, a inicial do nome. Os que ainda não estão no mapa esperam numa fileira na borda, e cada jogador
+  arrasta o seu.
+- Os outros veem o marcador deslizar até o lugar novo quando ele é solto: nada vai durante o arrasto. Um toque
+  rápido continua apontando. A mesa guarda o lugar de cada marcador: quem chega depois, ou volta de uma queda, o
+  encontra onde ficou.
+- No celular, o mapa abre por cima dos dados, como as pistas; um botão "Mapa" perto da bandeja o reabre como
+  estava. No PC, cobre só a mesa de dados.
+- A imagem tem o mesmo limite das pistas (uns 1,4 MB): um mapa enorme perde nitidez, e dá para dividi-lo.
+- O plano gratuito: uma linha gravada por marcador solto, sem contar cada um como uso da mesa. Uma sessão cheia
+  com umas 300 mudanças de lugar passaria de umas 1.750 para umas 2.050 linhas gravadas: de uns 50 para uns 45
+  sessões assim por dia (veja "Quanto o plano gratuito aguenta", no CLAUDE.md). Cada retrato, uns 20 KB.
+- O tamanho: como a fase 6, em dois envios: 1) o mapa e os marcadores dos investigadores, com o retrato; 2) os
+  marcadores do Guardião e a troca de versão do mapa (abaixo). O servidor muda: a mesa de teste vai antes, e a
+  oficial, com o "pode publicar".
+- Lembrado a Weberson: há sites feitos só para mapas (como o Owlbear Rodeo e o Roll20), que dá para usar junto
+  com o app; no BadLuck, o mapa seria mais simples, mas integrado às pistas e à ficha.
+
+**Decidido por Weberson (18/12/2026)**
+
+- O jogador move só o seu investigador; o Guardião move todos.
+- O retrato fica no alto da ficha, à esquerda, onde está "Ficha do investigador" (o alto que fica sempre à
+  vista, na frente e no verso). Medido no app: em 360 px de largura sobram 50 px entre "Ficha" e os botões, e
+  cabe um retrato redondo de 34 px, a altura dos botões, sem o alto crescer; em 320 px não sobra, e o retrato
+  ficaria no lugar da palavra "Ficha". No PDF, o canto de cima, à esquerda, é o nome do investigador: o retrato
+  iria ao lado dele.
+- Sem quadriculado (e sem medir distância nem limite de movimento: quem decide é a mesa).
+- **A névoa** (esconder partes do mapa e revelar aos poucos) fica de fora agora, mas **continua no projeto como
+  atualização futura**, a pedido de Weberson. Até lá, o jeito simples: o Guardião prepara versões do mesmo mapa
+  (a casa, depois a casa com o porão) e troca uma pela outra, com os marcadores no lugar.
+- **Os marcadores do Guardião entram no segundo envio**: os de quem não é investigador (NPCs e criaturas), que só
+  ele põe e move, e que podem ficar escondidos até ele revelar (um toque os mostra no mapa de todos).
+
+**O esboço** (mostrado a Weberson em 18/12/2026, na conversa, e não guardado no projeto): três telas de
+celular. A jogadora no mapa, com o título e "Fechar" no alto, os marcadores com o nome embaixo, o dela como
+"Ana · você", um sem retrato (a inicial) e, embaixo do mapa, "Fora do mapa" com quem ainda não foi posto; a
+ficha, com o retrato redondo antes de "Ficha", na altura dos botões; e o Guardião, no segundo envio, com um
+marcador de NPC (na cor do Guardião) e outro tracejado e apagado, "só você", com "Revelar".
+
+**Em aberto:** se vem antes ou depois da fase 7; o "pode começar".

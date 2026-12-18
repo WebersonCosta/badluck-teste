@@ -549,6 +549,175 @@ test('apontar: o ponto chega só a quem pode ver a pista', { skip: !BASE && 'def
   }
 });
 
+// Os mapas: o lugar de cada marcador fica guardado e vai a quem vê o mapa. Cada jogador move o seu, e o Guardião
+// move todos.
+test('os mapas: cada um move o seu marcador, o Guardião move todos, e só quem vê o mapa recebe', { skip: !BASE && 'defina MESA_URL' }, async t => {
+  const keys = { g: newDevice(), a: newDevice(), b: newDevice(), c: newDevice() };
+  const code = await createRoom(keys.g);
+  const g = await join(code, keys.g, 'Guardião');
+  const a = await join(code, keys.a, 'Ana');
+  const b = await join(code, keys.b, 'Bento');
+  const c = await join(code, keys.c, 'Carla');
+  const map = { id: newId(), title: 'Mapa MAPA-DE-ANA-E-BENTO', to: ['j1', 'j2'], map: true }, letter = { id: newId(), title: 'Carta', to: 'all' };
+  const moveOf = (id, seat, by) => msg => msg.type === 'move' && msg.id === id && msg.seat === seat && msg.by === by;
+  const errors = me => me.messages.filter(msg => msg.type === 'error').map(e => e.error);
+  const marksAt = async key => (await join(code, key, 'De volta')).room.clues.find(x => x.id === map.id)?.marks;
+  let before = 0;   // as mensagens que Carla tinha recebido antes de ver o mapa
+  try {
+    assert.equal((await show(code, keys.g, map, jpeg('MAPA'))).status, 200);
+    assert.equal((await show(code, keys.g, letter, jpeg('CARTA'))).status, 200);
+    await until(c, msg => msg.type === 'clue' && msg.clue.id === letter.id);
+
+    await t.test('quem vê o mapa recebe que é um mapa, ainda sem marcadores; quem não vê, só o sinal', async () => {
+      for (const me of [g, a, b]) {
+        const { clue } = await until(me, msg => msg.type === 'clue' && msg.clue.id === map.id);
+        assert.deepEqual([clue.map, clue.marks], [true, {}]);
+      }
+      assert.deepEqual(Object.keys((await until(c, msg => msg.type === 'clue' && msg.clue.id === map.id)).clue).sort(), SIGN);
+      assert.ok(!('map' in (await until(a, msg => msg.type === 'clue' && msg.clue.id === letter.id)).clue));
+    });
+
+    await t.test('Ana move o dela: o Guardião e Bento recebem; Carla, não', async () => {
+      send(a, { type: 'move', id: map.id, seat: 'j1', x: .25, y: 1 / 3 });
+      for (const me of [g, b]) {
+        assert.deepEqual(await until(me, moveOf(map.id, 'j1', 'j1')), { type: 'move', id: map.id, seat: 'j1', x: .25, y: .3333, by: 'j1' });
+      }
+    });
+
+    await t.test('Ana não move o de Bento; o Guardião move', async () => {
+      send(a, { type: 'move', id: map.id, seat: 'j2', x: .5, y: .5 });
+      assert.equal((await until(a, msg => msg.type === 'error')).error, 'not-yours');
+      send(g, { type: 'move', id: map.id, seat: 'j2', x: .75, y: .5 });
+      for (const me of [a, b]) assert.equal((await until(me, moveOf(map.id, 'j2', 'g'))).x, .75);
+    });
+
+    await t.test('o que não serve é recusado', async () => {
+      send(g, { type: 'move', id: map.id, seat: 'j3', x: .5, y: .5 });       // Carla não vê o mapa
+      send(g, { type: 'move', id: map.id, seat: 'j9', x: .5, y: .5 });       // ninguém senta em j9
+      send(c, { type: 'move', id: map.id, seat: 'j3', x: .5, y: .5 });       // quem não vê o mapa não move nada nele
+      send(b, { type: 'move', id: letter.id, seat: 'j2', x: .5, y: .5 });    // a carta não é um mapa
+      send(b, { type: 'move', id: map.id, seat: 'j2', x: 1.5, y: .5 });
+      for (const end = Date.now() + 4000; errors(g).length + errors(c).length + errors(b).length < 5 && Date.now() < end;) await wait(15);
+      assert.deepEqual([errors(g), errors(c), errors(b)], [['invalid', 'invalid'], ['not-found'], ['not-found', 'invalid']]);
+    });
+
+    await t.test('quem volta encontra cada marcador onde ele parou; fora do mapa, ele sai', async () => {
+      assert.deepEqual(await marksAt(keys.a), { j1: [.25, .3333], j2: [.75, .5] });
+      send(b, { type: 'move', id: map.id, seat: 'j2', x: null, y: null });
+      assert.deepEqual(await until(g, moveOf(map.id, 'j2', 'j2')), { type: 'move', id: map.id, seat: 'j2', x: null, y: null, by: 'j2' });
+      assert.deepEqual(await marksAt(keys.g), { j1: [.25, .3333] });
+    });
+
+    await t.test('mostrado também a Carla: ela recebe o mapa com os marcadores e move o dela', async () => {
+      before = c.messages.length;
+      assert.equal((await show(code, keys.g, { ...map, to: ['j3'] })).status, 200);
+      const { clue } = await until(c, msg => msg.type === 'clue' && msg.clue.id === map.id && msg.clue.title);
+      assert.deepEqual([clue.map, clue.marks, clue.to], [true, { j1: [.25, .3333] }, ['j1', 'j2', 'j3']]);
+      send(c, { type: 'move', id: map.id, seat: 'j3', x: 0, y: 1 });
+      for (const me of [g, a, b]) await until(me, moveOf(map.id, 'j3', 'j3'));
+    });
+
+    await t.test('deixando de ser mapa, os marcadores só somem; de volta, estão lá', async () => {
+      assert.equal((await show(code, keys.g, { ...map, map: false })).status, 200);
+      assert.ok(!('map' in (await until(a, msg => msg.type === 'clue' && msg.clue.id === map.id && !msg.clue.map)).clue));
+      send(a, { type: 'move', id: map.id, seat: 'j1', x: .5, y: .5 });
+      for (const end = Date.now() + 4000; errors(a).length < 2 && Date.now() < end;) await wait(15);
+      assert.deepEqual(errors(a), ['not-yours', 'not-found']);
+      assert.equal((await show(code, keys.g, map)).status, 200);
+      assert.deepEqual(await marksAt(keys.c), { j1: [.25, .3333], j3: [0, 1] });
+    });
+
+    await t.test('quem é tirado da mesa sai dos mapas', async () => {
+      send(g, { type: 'remove', seat: 'j3' });
+      await until(c, msg => msg.type === 'removed');
+      assert.deepEqual(await marksAt(keys.g), { j1: [.25, .3333] });
+    });
+
+    await t.test('recolhido e mostrado de novo, o mapa começa sem marcadores', async () => {
+      send(g, { type: 'recall', id: map.id });
+      await until(a, msg => msg.type === 'recalled' && msg.id === map.id);
+      assert.equal((await show(code, keys.g, map, jpeg('MAPA'))).status, 200);
+      assert.deepEqual(await marksAt(keys.a), {});
+    });
+
+    await t.test('Carla não recebeu nada do mapa antes de poder ver, e ninguém recebeu a própria jogada', () => {
+      assert.ok(!c.raw.slice(0, before).join('\n').includes('MAPA-DE-ANA-E-BENTO'));
+      assert.ok(!c.messages.slice(0, before).some(msg => msg.type === 'move'));
+      assert.ok(!a.messages.some(moveOf(map.id, 'j1', 'j1')));
+      assert.ok(!b.messages.some(moveOf(map.id, 'j2', 'j2')));
+    });
+  } finally {
+    send(g, { type: 'end' });
+    await until(g, msg => msg.type === 'ended');
+    for (const d of devices) d.ws.close();
+  }
+});
+
+// Os retratos: o jogador põe o dele; a lista de quem está na mesa leva o resumo, e qualquer um na mesa baixa a imagem.
+function face(code, device, image) {
+  const form = new FormData();
+  form.append('data', JSON.stringify({ device }));
+  if (image) form.append('image', image);
+  return ask(code, 'face', form);
+}
+const faceOf = (code, device, seat) => ask(code, 'face-image', JSON.stringify({ device, seat }));
+
+test('os retratos: só de jogador, e todos na mesa veem', { skip: !BASE && 'defina MESA_URL' }, async t => {
+  const keys = { g: newDevice(), a: newDevice(), b: newDevice() };
+  const code = await createRoom(keys.g);
+  const g = await join(code, keys.g, 'Guardião');
+  const a = await join(code, keys.a, 'Ana');
+  const b = await join(code, keys.b, 'Bento');
+  const faceIn = (me, seat, hash) => msg => msg.type === 'members' && msg.members.find(m => m.seat === seat)?.face === hash;
+  let hash = '';
+  try {
+    await t.test('Ana põe o dela: todos recebem o resumo e baixam a imagem', async () => {
+      const sent = await face(code, keys.a, jpeg('ROSTO-DA-ANA', 20000));
+      assert.equal(sent.status, 200, sent.text);
+      hash = JSON.parse(sent.text).face;
+      assert.match(hash, /^[0-9a-f]{12}$/);
+      for (const me of [g, a, b]) await until(me, faceIn(me, 'j1', hash));
+      for (const key of [keys.g, keys.b]) {
+        const got = await faceOf(code, key, 'j1');
+        assert.deepEqual([got.status, got.type, got.bytes.length], [200, 'image/jpeg', 20000 + 4 + 'ROSTO-DA-ANA'.length]);
+      }
+      const back = await join(code, keys.b, 'Bento');
+      assert.equal(back.room.members.find(m => m.seat === 'j1').face, hash);
+    });
+
+    await t.test('o que não serve é recusado', async () => {
+      assert.equal((await face(code, keys.g, jpeg('GUARDIAO'))).error, 'players-only');
+      assert.equal((await face(code, keys.b, new Blob(['<svg/>']))).error, 'invalid');
+      assert.equal((await face(code, keys.b, jpeg('x', 66000))).error, 'invalid');   // passa do limite do retrato, mas não do pedido
+      assert.equal((await face(code, keys.b, jpeg('x', 100000))).error, 'too-big');
+      assert.equal((await face(code, newDevice(), jpeg('x'))).status, 403);
+      for (const seat of ['j2', 'g', 'j9', 7]) assert.deepEqual([(await faceOf(code, keys.a, seat)).error], ['not-found'], String(seat));
+    });
+
+    await t.test('Ana tira o dela', async () => {
+      assert.equal(JSON.parse((await face(code, keys.a)).text).face, null);
+      await until(g, msg => msg.type === 'members' && !('face' in msg.members.find(m => m.seat === 'j1')));
+      assert.equal((await faceOf(code, keys.b, 'j1')).error, 'not-found');
+    });
+
+    await t.test('quem é tirado da mesa leva o retrato junto', async () => {
+      assert.equal((await face(code, keys.b, jpeg('ROSTO-DO-BENTO'))).status, 200);
+      send(g, { type: 'remove', seat: 'j2' });
+      await until(b, msg => msg.type === 'removed');
+      assert.equal((await faceOf(code, keys.g, 'j2')).error, 'not-found');
+      assert.equal((await faceOf(code, keys.b, 'j1')).error, 'removed');
+    });
+
+    await t.test('pela conexão ao vivo, nenhuma imagem', () => {
+      for (const d of devices) assert.ok(!d.raw.join('\n').includes('ROSTO-D'));
+    });
+  } finally {
+    send(g, { type: 'end' });
+    await until(g, msg => msg.type === 'ended');
+    for (const d of devices) d.ws.close();
+  }
+});
+
 // Perto do limite de tamanho, várias vezes seguidas: no Cloudflare, cada pedido tem um tempo de processamento
 // limitado (no plano gratuito, a documentação não deixa claro quanto, para as salas). Os bytes voltam iguais.
 test('as pistas: imagens perto do limite vão e voltam inteiras, várias vezes', { skip: !BASE && 'defina MESA_URL' }, async t => {

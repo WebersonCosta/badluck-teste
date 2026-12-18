@@ -96,6 +96,8 @@
     <!-- o nome do app fica aqui só para os leitores de tela; à vista, ele aparece pequeno no canto de
          baixo, junto com o número da versão, e o alto da tela fica para os botões -->
     <h1 id="appTitle" class="sr-only">BadLuck</h1>
+    <!-- mesa compartilhada: abre o mapa mais novo da mesa (room-clues.js); fica logo abaixo do cabeçalho -->
+    <button id="btnMap" class="toggle map-button" type="button" hidden>Mapa</button>
     <div class="toggles">
       <button id="btnSfx" class="toggle" type="button" aria-pressed="true">Som</button>
       <button id="btnAmb" class="toggle" type="button" aria-pressed="true">Ambiente</button>
@@ -293,21 +295,33 @@
 
   <!-- a ficha do investigador: o formulário com as contas (character-sheet.js; o que ela tem e as
        contas são do tema). Ocupa a tela; o alto, com o "Fechar" e os avisos, fica sempre à vista -->
-  <div class="sheet char-sheet" id="charSheet" hidden role="dialog" aria-modal="true" aria-labelledby="charHead">
+  <div class="sheet char-sheet" id="charSheet" hidden role="dialog" aria-modal="true" aria-label="Ficha do investigador">
     <div class="sheet-card char-card" id="charCard">
       <div class="char-head">
         <div class="sheet-head">
-          <p class="sheet-title" id="charHead">Ficha<span class="char-of"> do investigador</span></p>
+          <button type="button" class="char-face is-empty" id="btnCharFace" aria-expanded="false" aria-controls="charFaceBox"
+            aria-label="Pôr um retrato do investigador"><img alt="" hidden></button>
           <div class="char-sides" id="charSides" role="group" aria-label="Lado da ficha">
             <button type="button" class="toggle" data-side="front" aria-pressed="true">Frente</button>
             <button type="button" class="toggle" data-side="back" aria-pressed="false">Verso</button>
           </div>
           <button type="button" class="toggle" id="btnCloseChar">Fechar</button>
         </div>
+        <div class="char-face-box" id="charFaceBox" hidden>
+          <img id="charFaceBig" alt="">
+          <div class="char-face-tools">
+            <p class="table-note" id="charFaceNote"></p>
+            <div class="cs-action-row">
+              <button type="button" class="sheet-save is-quiet" id="btnFaceChange">Trocar</button>
+              <button type="button" class="sheet-save is-danger" id="btnFaceRemove">Tirar</button>
+            </div>
+          </div>
+        </div>
         <p class="char-msg" id="charMsg" role="status" hidden></p>
       </div>
       <div class="char-body" id="charBody"></div>
       <input type="file" id="charFile" hidden>
+      <input type="file" id="charFaceFile" accept="image/*" hidden>
     </div>
   </div>
 
@@ -339,6 +353,11 @@
         <span>Nome (os jogadores veem)</span>
         <input id="clueName" maxlength="40" enterkeyhint="next" autocapitalize="sentences" spellcheck="false" autocomplete="off">
       </label>
+      <label class="clue-map-toggle">
+        <input type="checkbox" id="clueMap">
+        <span>É um mapa, com os marcadores dos investigadores</span>
+      </label>
+      <p class="table-note" id="clueMapHint"></p>
       <div class="clue-show" id="clueShowBox">
         <p class="sheet-label">Quem vê</p>
         <div class="clue-who" id="clueWho" role="group" aria-label="Quem vê"></div>
@@ -370,8 +389,16 @@
         <p class="table-status" id="clueWait" aria-live="polite"></p>
         <button type="button" class="sheet-save is-quiet" id="btnClueRetry" hidden>Tentar de novo</button>
       </div>
+      <!-- num mapa, os marcadores dos investigadores -->
+      <div class="clue-tokens" id="clueTokens"></div>
       <!-- os círculos de quem apontou -->
       <div class="clue-marks" id="clueMarks" aria-hidden="true"></div>
+    </div>
+    <!-- num mapa, os marcadores que estão fora dele: embaixo da imagem, para nunca cobrir parte dela -->
+    <div class="clue-bench" id="clueBench" hidden>
+      <p class="clue-bench-label">Fora do mapa</p>
+      <div class="clue-bench-row" id="clueBenchRow"></div>
+      <p class="clue-bench-note" id="clueBenchNote"></p>
     </div>
   </div>
 

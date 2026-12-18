@@ -5,7 +5,7 @@ import {
   GUARDIAN, MAX_PLAYERS, CODE_CHARS, CODE_LENGTH,
   newCode, cleanCode, validDevice, digest, cleanName, bounds, readRoll, seenBy, nextSeat, publicSeat,
   cleanVersion, compareVersions, newest, readCounters, cleanRules, seesCounters, MAX_COUNTERS, MAX_COUNTER,
-  REMOVED, isPlayerSeat, readShow, isJpeg, widen, clueFor, seesClue, MAX_TITLE, readPoint
+  REMOVED, isPlayerSeat, readShow, isJpeg, widen, clueFor, seesClue, MAX_TITLE, readPoint, readMove, mayMove, faceHash
 } from '../room.js';
 
 test('código da sala: 6 letras e números, sem os que se confundem', () => {
@@ -191,7 +191,7 @@ const TABLE = [
 
 test('mostrar uma pista: o número, o nome limpo e só jogadores que estão na mesa', () => {
   const ask = { id: 'pista-numero-1', title: '  Carta   sem remetente ', to: 'all' };
-  assert.deepEqual(readShow(ask, TABLE), { id: 'pista-numero-1', title: 'Carta sem remetente', to: 'all' });
+  assert.deepEqual(readShow(ask, TABLE), { id: 'pista-numero-1', title: 'Carta sem remetente', to: 'all', map: false });
   assert.deepEqual(readShow({ ...ask, to: ['j3', 'j1', 'j3'] }, TABLE).to, ['j1', 'j3']);
   assert.deepEqual(readShow({ ...ask, to: ['j1', 'j2', 'j9', 'g'] }, TABLE).to, ['j1']);   // tirado, inexistente e o próprio Guardião ficam de fora
   assert.equal(Array.from(readShow({ ...ask, title: '🕯️'.repeat(60) }, TABLE).title).length, MAX_TITLE);
@@ -199,6 +199,54 @@ test('mostrar uma pista: o número, o nome limpo e só jogadores que estão na m
     null, {}, { ...ask, id: 'curto' }, { ...ask, id: 12345678 }, { ...ask, title: '' }, { ...ask, title: ' \n ' }, { ...ask, title: undefined },
     { ...ask, to: [] }, { ...ask, to: ['j2'] }, { ...ask, to: 'j1' }, { ...ask, to: undefined }, { ...ask, to: { j1: true } }
   ]) assert.equal(readShow(wrong, TABLE), null, JSON.stringify(wrong));
+});
+
+test('um mapa: vale o que veio no pedido, e só true', () => {
+  const ask = { id: 'pista-numero-1', title: 'Mapa da casa', to: 'all' };
+  assert.equal(readShow({ ...ask, map: true }, TABLE).map, true);
+  for (const map of [false, 'true', 1, {}, null, undefined]) assert.equal(readShow({ ...ask, map }, TABLE).map, false, String(map));
+});
+
+test('um mapa: só quem vê recebe os marcadores', () => {
+  const clue = { id: 'pista-numero-1', at: 5, title: 'Mapa', to: ['j1', 'j3'], map: true, marks: { j1: [.5, .25] } };
+  for (const seat of [GUARDIAN, 'j1', 'j3']) {
+    assert.deepEqual(clueFor(clue, seat), { id: clue.id, at: 5, title: 'Mapa', to: ['j1', 'j3'], map: true, marks: { j1: [.5, .25] } });
+  }
+  assert.deepEqual(clueFor(clue, 'j4'), { id: clue.id, at: 5, to: ['j1', 'j3'] });   // nem que é um mapa
+  assert.deepEqual(clueFor({ ...clue, marks: undefined }, 'j1').marks, {});
+  assert.ok(!('map' in clueFor({ ...clue, map: false }, 'j1')));
+});
+
+test('mover um marcador: de quem é e o ponto no mapa, ou fora dele', () => {
+  const ask = { type: 'move', id: 'pista-numero-1', seat: 'j2', x: .25, y: 1 };
+  assert.deepEqual(readMove(ask), { id: 'pista-numero-1', seat: 'j2', x: .25, y: 1 });
+  assert.deepEqual(readMove({ ...ask, x: 1 / 3, y: .123456789 }), { id: 'pista-numero-1', seat: 'j2', x: .3333, y: .1235 });
+  assert.deepEqual(readMove({ ...ask, x: null, y: null }), { id: 'pista-numero-1', seat: 'j2', x: null, y: null });   // saiu do mapa
+  assert.deepEqual(Object.keys(readMove({ ...ask, by: 'g', name: 'Outro' })).sort(), ['id', 'seat', 'x', 'y']);
+  for (const wrong of [
+    null, {}, { ...ask, id: 'curto' }, { ...ask, seat: GUARDIAN }, { ...ask, seat: 'x1' }, { ...ask, seat: undefined }, { ...ask, x: null },
+    { ...ask, y: undefined }, { ...ask, x: null, y: undefined }, { ...ask, x: -0.01 }, { ...ask, y: '1' }, { ...ask, x: NaN }
+  ]) assert.equal(readMove(wrong), null, JSON.stringify(wrong));
+});
+
+test('cada jogador move o seu marcador, e o Guardião move todos', () => {
+  assert.ok(mayMove('j1', 'j1'));
+  assert.ok(mayMove(GUARDIAN, 'j1'));
+  assert.ok(mayMove(GUARDIAN, 'j6'));
+  assert.ok(!mayMove('j1', 'j2'));
+  assert.ok(!mayMove('j10', 'j1'));
+});
+
+test('retrato: o resumo dos bytes vai na lista de quem está na mesa, só de jogador', async () => {
+  const a = await faceHash(new Uint8Array([0xff, 0xd8, 0xff, 1])), b = await faceHash(new Uint8Array([0xff, 0xd8, 0xff, 2]));
+  assert.match(a, /^[0-9a-f]{12}$/);
+  assert.notEqual(a, b);
+  assert.equal(a, await faceHash(new Uint8Array([0xff, 0xd8, 0xff, 1]).buffer));   // os mesmos bytes, o mesmo resumo
+  const row = { seat: 'j1', device: 'f'.repeat(64), name: 'Ana', role: 'player', ord: 1 };
+  assert.equal(publicSeat(row, true, false, a).face, a);
+  assert.ok(!('face' in publicSeat(row, true, false)));
+  assert.ok(!('face' in publicSeat({ ...row, role: REMOVED }, false, false, a)));
+  assert.ok(!('face' in publicSeat({ ...row, seat: GUARDIAN, role: 'guardian' }, true, false, a)));
 });
 
 test('uma pista: só quem pode ver recebe o nome dela', () => {

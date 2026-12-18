@@ -260,6 +260,21 @@ test('Markdown: a ficha vai e volta igual', () => {
   assert.deepEqual(fromMarkdown(toMarkdown({ name: 'Zé', sheet: blank })).sheet, blank);
 });
 
+test('Markdown: o retrato vai dentro do arquivo e volta', () => {
+  const sheet = sample(), face = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==';
+  const text = toMarkdown({ name: 'Ana Souza', sheet, counters, face });
+  assert.match(text, /^!\[Retrato\]\(data:image\/jpeg;base64,\/9j\/4AAQ/m);
+  const back = fromMarkdown(text);
+  assert.equal(back.face, face);
+  assert.deepEqual(back.sheet, sheet);   // a imagem não entra em nenhum texto da ficha
+  assert.deepEqual(fromMarkdown(text.replace(/\n/g, '\r\n')).face, face);
+  assert.ok(!('face' in fromMarkdown(toMarkdown({ name: 'Ana Souza', sheet, counters }))));
+  assert.ok(!toMarkdown({ name: 'Ana', sheet, face: 'data:image/png;base64,iVBORw0KGgo=' }).includes('!['));   // só JPEG
+  // uma imagem de fora, posta num editor, não é o retrato; um retrato estragado é deixado de lado
+  assert.ok(!('face' in fromMarkdown(text.replace(face, 'https://exemplo.com/a.jpg'))));
+  assert.ok(!('face' in fromMarkdown(text.replace(face, 'data:image/jpeg;base64,/9j/<script>'))));
+});
+
 test('Markdown: as armas e os textos mudados num editor', () => {
   let text = toMarkdown({ name: 'Ana Souza', sheet: sample(), counters });
   text = text.replace('| Desarmado | Lutar (Briga) | 25 |', '| Desarmado | Lutar (Briga) | 99 |')

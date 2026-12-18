@@ -3,7 +3,7 @@ import {
   PROTOCOL, GUARDIAN, HISTORY, REMOVED,
   newCode, cleanCode, cleanName, cleanVersion, compareVersions, newest, cleanRules,
   validDevice, digest, readRoll, seenBy, readCounters, seesCounters, nextSeat, publicSeat, isPlayerSeat,
-  MAX_CLUES, MAX_IMAGE, readShow, isJpeg, widen, seesClue, clueFor, readPoint
+  MAX_CLUES, MAX_IMAGE, readShow, isJpeg, widen, seesClue, clueFor, readPoint, readMove, mayMove, MAX_FACE, faceHash
 } from './room.js';
 
 // Servidor da mesa compartilhada, no Cloudflare. Cada sala é um Durable Object: um pequeno programa
@@ -17,13 +17,16 @@ import {
 //   { type: 'hello', protocol, device, name, app, join? }, e a resposta é a sala ({ type: 'room' }).
 //   join: true quando a pessoa entrou de propósito, pela folha com o código (e não o app voltando
 //   sozinho). Depois chegam 'members', 'roll', 'counters', 'clue' (o Guardião mostrou uma pista),
-//   'recalled' (recolheu), 'point' (alguém apontou numa pista), 'outdated' (o app ficou para trás),
-//   'removed' (o Guardião tirou este lugar da mesa), 'error' e 'ended'; o app manda 'roll' e 'point'
-//   ({ id, x, y }), o jogador manda 'counters' (os dele) e o Guardião manda 'recall' ({ id }),
-//   'remove' ({ seat }) e 'end'.
+//   'recalled' (recolheu), 'point' (alguém apontou numa pista), 'move' (alguém moveu um marcador num
+//   mapa), 'outdated' (o app ficou para trás), 'removed' (o Guardião tirou este lugar da mesa),
+//   'error' e 'ended'; o app manda 'roll', 'point' ({ id, x, y }) e 'move' ({ id, seat, x, y }), o
+//   jogador manda 'counters' (os dele) e o Guardião manda 'recall' ({ id }), 'remove' ({ seat }) e 'end'.
 // - POST /rooms/<código>/show: o Guardião mostra uma pista. Vem como um formulário: data, com
-//   { device, id, title, to }, e image, o JPEG (só precisa ir na primeira vez).
+//   { device, id, title, to, map }, e image, o JPEG (só precisa ir na primeira vez).
 // - POST /rooms/<código>/image, com { device, id }: a imagem de uma pista, para quem pode vê-la.
+// - POST /rooms/<código>/face: o jogador põe o retrato do investigador dele na mesa (um formulário: data,
+//   com { device }, e image, o JPEG; sem image, o retrato sai).
+// - POST /rooms/<código>/face-image, com { device, seat }: o retrato de um jogador.
 // As imagens não passam pela conexão ao vivo: numa internet fraca, uma delas seguraria as rolagens
 // atrás dela, e o app acharia que a conexão caiu.
 
@@ -42,10 +45,11 @@ export default {
         headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }
       });
     }
-    const [, room, action] = url.pathname.match(/^\/rooms\/([^/]+?)(?:\/(show|image))?$/) || [], code = cleanCode(room);
+    const [, room, action] = url.pathname.match(/^\/rooms\/([^/]+?)(?:\/(show|image|face|face-image))?$/) || [], code = cleanCode(room);
     const ask = () => env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     if (code && action && request.method === 'POST') {
-      const size = Number(request.headers.get('Content-Length')), max = action === 'show' ? MAX_IMAGE + 4096 : 1024;
+      const size = Number(request.headers.get('Content-Length'));
+      const max = action === 'show' ? MAX_IMAGE + 4096 : action === 'face' ? MAX_FACE + 4096 : 1024;
       if (!(size > 0 && size <= max)) return Response.json({ error: 'too-big' }, { status: 413, headers: cors });
       const answer = await ask();
       return new Response(answer.body, { status: answer.status, headers: { ...Object.fromEntries(answer.headers), ...cors } });
@@ -83,8 +87,16 @@ async function createRoom(request, env, cors) {
 const fromRow = r => ({ ...JSON.parse(r.body), id: r.id, seq: r.seq, seat: r.seat, at: r.at, vis: r.vis });
 
 // As pistas mostradas: sees, quem vê ('all' ou os lugares, em JSON); gone, recolhida (fica só o número
-// dela, para o app de quem estava fora saber que ela saiu).
-const CLUES = 'CREATE TABLE IF NOT EXISTS clues (id TEXT PRIMARY KEY, at INTEGER NOT NULL, title TEXT NOT NULL, sees TEXT NOT NULL, image BLOB, gone INTEGER NOT NULL)';
+// dela, para o app de quem estava fora saber que ela saiu). maps: as que são mapas; marks: onde está o
+// marcador de cada jogador em cada mapa; faces: os retratos dos jogadores (hash: o resumo dos bytes). As
+// tabelas sem rowid gravam uma linha só a cada mudança (o plano gratuito conta as linhas gravadas).
+const TABLES = [
+  'CREATE TABLE IF NOT EXISTS clues (id TEXT PRIMARY KEY, at INTEGER NOT NULL, title TEXT NOT NULL, sees TEXT NOT NULL, image BLOB, gone INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS maps (id TEXT PRIMARY KEY) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS marks (clue TEXT NOT NULL, seat TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL, PRIMARY KEY (clue, seat)) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS faces (seat TEXT PRIMARY KEY, hash TEXT NOT NULL, image BLOB NOT NULL)'
+];
+const IMAGE_HEADERS = { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' };
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -93,7 +105,8 @@ export class Room extends DurableObject {
     this.idle = (Number(env.IDLE_SECONDS) || 6 * 3600) * 1000;
     // o "ping" do app é respondido sem acordar a sala: mantém a conexão viva sem gastar nada
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
-    if (this.exists()) this.sql.exec(CLUES);   // uma sala criada antes de haver pistas ainda não tem a tabela delas
+    // uma sala criada antes das pistas, ou dos mapas, ainda não tem as tabelas deles
+    if (this.exists()) for (const table of TABLES) this.sql.exec(table);
   }
 
   // A sala existe se foi criada e ainda não se apagou. Um código errado não deixa rastro: a sala
@@ -110,7 +123,7 @@ export class Room extends DurableObject {
       this.sql.exec('CREATE TABLE room (code TEXT NOT NULL, created INTEGER NOT NULL, last INTEGER NOT NULL, rules TEXT NOT NULL)');
       this.sql.exec('CREATE TABLE seats (seat TEXT PRIMARY KEY, device TEXT NOT NULL UNIQUE, name TEXT NOT NULL, role TEXT NOT NULL, ord INTEGER NOT NULL, counters TEXT)');
       this.sql.exec('CREATE TABLE rolls (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, seat TEXT NOT NULL, at INTEGER NOT NULL, vis TEXT NOT NULL, body TEXT NOT NULL)');
-      this.sql.exec(CLUES);
+      for (const table of TABLES) this.sql.exec(table);
       this.sql.exec('INSERT INTO room VALUES (?, ?, ?, ?)', code, now, now, JSON.stringify(rules));
       this.sql.exec("INSERT INTO seats (seat, device, name, role, ord) VALUES (?, ?, ?, 'guardian', 0)", GUARDIAN, device, name);
     });
@@ -147,6 +160,7 @@ export class Room extends DurableObject {
     if (msg.type === 'roll') return this.roll(ws, seat, msg);
     if (msg.type === 'counters') return this.counters(ws, seat, msg);
     if (msg.type === 'point') return this.point(ws, seat, msg);
+    if (msg.type === 'move') return this.move(ws, seat, msg);
     if (['recall', 'remove', 'end'].includes(msg.type) && seat !== GUARDIAN) return this.send(ws, { type: 'error', error: 'guardian-only' });
     if (msg.type === 'recall') return this.recall(msg.id);
     if (msg.type === 'remove') return this.remove(ws, msg.seat);
@@ -231,19 +245,38 @@ export class Room extends DurableObject {
     }
   }
 
-  // As pistas à vista nesta mesa, da mais antiga para a mais nova (sem as imagens).
+  // As pistas à vista nesta mesa, da mais antiga para a mais nova (sem as imagens; os mapas, com os marcadores).
   clues() {
+    const maps = new Set(this.sql.exec('SELECT id FROM maps').toArray().map(r => r.id));
     return this.sql.exec('SELECT id, at, title, sees FROM clues WHERE gone = 0 ORDER BY at').toArray()
-      .map(r => ({ id: r.id, at: r.at, title: r.title, to: JSON.parse(r.sees) }));
+      .map(r => this.mapped({ id: r.id, at: r.at, title: r.title, to: JSON.parse(r.sees) }, maps.has(r.id)));
   }
 
-  // Os pedidos das pistas, que vêm por fora da conexão ao vivo: cada um traz a chave do aparelho, como o
-  // "hello", e vale o lugar dela nesta mesa. A resposta é a imagem, ou { error }.
+  // Uma pista à vista (sem a imagem e sem os marcadores), ou null.
+  clue(id) {
+    const r = typeof id === 'string' ? this.sql.exec('SELECT id, at, title, sees FROM clues WHERE id = ? AND gone = 0', id).toArray()[0] : null;
+    return r ? { id: r.id, at: r.at, title: r.title, to: JSON.parse(r.sees) } : null;
+  }
+
+  isMap(id) {
+    return this.sql.exec('SELECT 1 FROM maps WHERE id = ?', id).toArray().length > 0;
+  }
+
+  // Num mapa, a pista ganha map e marks: { j1: [x, y] }, onde está o marcador de cada jogador.
+  mapped(clue, map = this.isMap(clue.id)) {
+    if (!map) return clue;
+    const marks = {};
+    for (const r of this.sql.exec('SELECT seat, x, y FROM marks WHERE clue = ?', clue.id).toArray()) marks[r.seat] = [r.x, r.y];
+    return { ...clue, map: true, marks };
+  }
+
+  // Os pedidos das pistas e dos retratos, que vêm por fora da conexão ao vivo: cada um traz a chave do aparelho,
+  // como o "hello", e vale o lugar dela nesta mesa. A resposta é a imagem, ou { error }.
   async clueRequest(action, request) {
     const refuse = (error, status) => Response.json({ error }, { status });
     let msg = null, image = null;
     try {
-      if (action === 'show') {
+      if (action === 'show' || action === 'face') {
         const form = await request.formData(), file = form.get('image');
         msg = JSON.parse(form.get('data'));
         if (file) image = await file.arrayBuffer();
@@ -252,17 +285,40 @@ export class Room extends DurableObject {
       }
     } catch (e) {}
     if (!validDevice(msg?.device)) return refuse('invalid', 400);
-    const device = await digest(msg.device);
+    // os resumos antes de olhar a mesa: depois dela, nada espera, e nada muda no meio do caminho
+    const device = await digest(msg.device), face = action === 'face' && image ? await faceHash(image) : null;
     if (!this.exists()) return refuse('room-not-found', 404);
     const me = this.sql.exec('SELECT seat, role FROM seats WHERE device = ?', device).toArray()[0];
     if (!me || me.role === REMOVED) return refuse('removed', 403);
 
     // a imagem, para quem pode vê-la; para os outros, é como se ela não existisse
     if (action === 'image') {
-      const clue = typeof msg.id === 'string' && this.clues().find(c => c.id === msg.id);
+      const clue = this.clue(msg.id);
       if (!clue || !seesClue(clue, me.seat)) return refuse('not-found', 404);
       const { image: bytes } = this.sql.exec('SELECT image FROM clues WHERE id = ?', clue.id).one();
-      return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
+      return new Response(bytes, { headers: IMAGE_HEADERS });
+    }
+
+    // o retrato de um jogador: qualquer um na mesa pode ver, como o nome
+    if (action === 'face-image') {
+      const row = typeof msg.seat === 'string'
+        ? this.sql.exec("SELECT f.image FROM faces f JOIN seats s ON s.seat = f.seat WHERE f.seat = ? AND s.role = 'player'", msg.seat).toArray()[0] : null;
+      return row ? new Response(row.image, { headers: IMAGE_HEADERS }) : refuse('not-found', 404);
+    }
+
+    // o jogador põe (ou tira) o retrato dele: a lista de quem está na mesa vai a todos, com o resumo novo
+    if (action === 'face') {
+      if (me.seat === GUARDIAN) return refuse('players-only', 403);
+      if (image && (image.byteLength > MAX_FACE || !isJpeg(new Uint8Array(image)))) return refuse('invalid', 400);
+      if (face) {
+        this.sql.exec('INSERT INTO faces (seat, hash, image) VALUES (?, ?, ?) ON CONFLICT (seat) DO UPDATE SET hash = excluded.hash, image = excluded.image',
+          me.seat, face, image);
+      } else {
+        this.sql.exec('DELETE FROM faces WHERE seat = ?', me.seat);
+      }
+      await this.touch();
+      this.announceMembers();
+      return Response.json({ face });
     }
 
     // mostrar: só o Guardião. Mostrar de novo acrescenta gente, e a imagem não precisa vir outra vez
@@ -272,10 +328,14 @@ export class Room extends DurableObject {
     const shown = this.clues(), old = shown.find(c => c.id === ask.id);
     if (!old && !image) return refuse('no-image', 409);
     if (!old && shown.length >= MAX_CLUES) return refuse('clues-full', 409);
-    const clue = { id: ask.id, at: Date.now(), title: ask.title, to: old ? widen(old.to, ask.to) : ask.to };
+    const base = { id: ask.id, at: Date.now(), title: ask.title, to: old ? widen(old.to, ask.to) : ask.to };
     this.sql.exec(`INSERT INTO clues (id, at, title, sees, image, gone) VALUES (?, ?, ?, ?, ?, 0)
       ON CONFLICT (id) DO UPDATE SET at = excluded.at, title = excluded.title, sees = excluded.sees, image = coalesce(excluded.image, image), gone = 0`,
-      clue.id, clue.at, clue.title, JSON.stringify(clue.to), image);
+      base.id, base.at, base.title, JSON.stringify(base.to), image);
+    // um mapa continua com os marcadores onde estavam; deixando de ser mapa, eles só não aparecem
+    if (ask.map) this.sql.exec('INSERT OR IGNORE INTO maps (id) VALUES (?)', ask.id);
+    else this.sql.exec('DELETE FROM maps WHERE id = ?', ask.id);
+    const clue = this.mapped(base, ask.map);
     await this.touch(clue.at);
     // shown: a quem ele mostrou agora; o app abre a imagem para esses, e avisa os outros
     for (const c of this.connections()) this.send(c.ws, { type: 'clue', clue: clueFor(clue, c.seat), shown: ask.to });
@@ -288,18 +348,39 @@ export class Room extends DurableObject {
   point(ws, seat, msg) {
     const p = readPoint(msg);
     if (!p) return this.send(ws, { type: 'error', error: 'invalid' });
-    const clue = this.clues().find(c => c.id === p.id);
+    const clue = this.clue(p.id);
     if (!clue || !seesClue(clue, seat)) return this.send(ws, { type: 'error', error: 'not-found' });
     for (const c of this.connections()) {
       if (c.ws !== ws && seesClue(clue, c.seat)) this.send(c.ws, { type: 'point', id: p.id, seat, x: p.x, y: p.y });
     }
   }
 
+  // Alguém moveu um marcador num mapa (o jogador, o dele; o Guardião, qualquer um): o lugar fica guardado, e vai
+  // a quem também vê o mapa. Só a posição final de cada arraste chega aqui. Não conta como uso da mesa: mover é
+  // como apontar, e cada uso grava duas linhas a mais.
+  move(ws, seat, msg) {
+    const m = readMove(msg);
+    if (!m) return this.send(ws, { type: 'error', error: 'invalid' });
+    const clue = this.clue(m.id);
+    if (!clue || !seesClue(clue, seat) || !this.isMap(clue.id)) return this.send(ws, { type: 'error', error: 'not-found' });
+    if (!mayMove(seat, m.seat)) return this.send(ws, { type: 'error', error: 'not-yours' });
+    // o marcador é de um jogador que está na mesa e vê o mapa
+    const player = this.sql.exec("SELECT 1 FROM seats WHERE seat = ? AND role = 'player'", m.seat).toArray().length > 0;
+    if (!player || !seesClue(clue, m.seat)) return this.send(ws, { type: 'error', error: 'invalid' });
+    if (m.x === null) this.sql.exec('DELETE FROM marks WHERE clue = ? AND seat = ?', m.id, m.seat);
+    else this.sql.exec('INSERT INTO marks (clue, seat, x, y) VALUES (?, ?, ?, ?) ON CONFLICT (clue, seat) DO UPDATE SET x = excluded.x, y = excluded.y', m.id, m.seat, m.x, m.y);
+    for (const c of this.connections()) {
+      if (c.ws !== ws && seesClue(clue, c.seat)) this.send(c.ws, { type: 'move', id: m.id, seat: m.seat, x: m.x, y: m.y, by: seat });
+    }
+  }
+
   // O Guardião recolhe uma pista: a imagem e o nome se apagam da mesa, e o app de cada um a tira da lista
   // (na hora, ou quando ele voltar). Fica só o número dela.
   async recall(id) {
-    if (typeof id !== 'string' || !this.clues().some(c => c.id === id)) return;
+    if (!this.clue(id)) return;
     this.sql.exec("UPDATE clues SET title = '', sees = '[]', image = NULL, gone = 1 WHERE id = ?", id);
+    this.sql.exec('DELETE FROM maps WHERE id = ?', id);
+    this.sql.exec('DELETE FROM marks WHERE clue = ?', id);
     await this.touch();
     for (const c of this.connections()) this.send(c.ws, { type: 'recalled', id });
   }
@@ -312,6 +393,8 @@ export class Room extends DurableObject {
     const row = isPlayerSeat(target) && this.sql.exec("SELECT seat FROM seats WHERE seat = ? AND role = 'player'", target).toArray()[0];
     if (!row) return this.send(ws, { type: 'error', error: 'invalid' });
     this.sql.exec('UPDATE seats SET role = ?, counters = NULL WHERE seat = ?', REMOVED, target);
+    this.sql.exec('DELETE FROM marks WHERE seat = ?', target);   // os marcadores e o retrato dele saem dos mapas
+    this.sql.exec('DELETE FROM faces WHERE seat = ?', target);
     await this.touch();
     const gone = this.connections().filter(c => c.seat === target).map(c => c.ws);
     for (const socket of gone) {
@@ -340,7 +423,8 @@ export class Room extends DurableObject {
     else await this.ctx.storage.setAlarm(last + this.idle);
   }
 
-  // Mais um uso (alguém chegou, rolou, mudou um contador ou mostrou uma pista): a contagem das horas sem uso começa de novo.
+  // Mais um uso (alguém chegou, rolou, mudou um contador, mostrou uma pista ou pôs um retrato): a contagem das horas
+  // sem uso começa de novo.
   async touch(now = Date.now()) {
     this.sql.exec('UPDATE room SET last = ?', now);
     await this.ctx.storage.setAlarm(now + this.idle);
@@ -384,15 +468,23 @@ export class Room extends DurableObject {
     });
   }
 
+  // O que a lista de quem está na mesa precisa saber, lido uma vez só, para todos.
+  roster(gone) {
+    return {
+      seats: this.seats(), rules: this.rules(), online: new Set(this.connections(gone).map(c => c.seat)),
+      faces: new Map(this.sql.exec('SELECT seat, hash FROM faces').toArray().map(r => [r.seat, r.hash]))
+    };
+  }
+
   // Quem está na mesa, do jeito que esse lugar pode ver.
-  members(viewer, gone) {
-    const online = new Set(this.connections(gone).map(c => c.seat)), rules = this.rules();
-    return this.seats().map(s => publicSeat(s, online.has(s.seat), seesCounters(viewer, s.seat, rules)));
+  members(viewer, gone, { seats, rules, online, faces } = this.roster(gone)) {
+    return seats.map(s => publicSeat(s, online.has(s.seat), seesCounters(viewer, s.seat, rules), faces.get(s.seat)));
   }
 
   // Manda a lista de quem está na mesa para todos (menos `skip`, que já recebeu a sala inteira).
   announceMembers({ skip, gone } = {}) {
-    for (const c of this.connections(gone)) if (c.ws !== skip) this.send(c.ws, { type: 'members', members: this.members(c.seat, gone) });
+    const roster = this.roster(gone);
+    for (const c of this.connections(gone)) if (c.ws !== skip) this.send(c.ws, { type: 'members', members: this.members(c.seat, gone, roster) });
   }
 
   send(ws, msg) {

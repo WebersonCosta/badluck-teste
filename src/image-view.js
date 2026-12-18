@@ -3,6 +3,9 @@ import { clamp } from './lib/util.js';
 // Uma imagem na tela inteira, para ler e ampliar: afastando dois dedos, com dois toques ou com a roda do
 // mouse. Ampliada, um dedo (ou o mouse) a arrasta. Um toque só aponta: um círculo naquele ponto, com o nome de
 // quem apontou, que a mesa leva a quem também está vendo a imagem (room-clues.js).
+// Num mapa, a imagem ganha os marcadores dos investigadores: cada um no ponto em que parou, ou na faixa "Fora do
+// mapa", embaixo dela. O que a pessoa pode mover (o dela; o Guardião, todos), ela arrasta; os outros não pegam o
+// dedo, e um toque neles aponta, como em qualquer lugar da imagem.
 
 // O que está à vista: a imagem fica no centro, num tamanho em que cabe inteira (size), ampliada z vezes e
 // deslocada (x, y). box: o espaço que ela tem; max: o maior z. As contas ficam aqui, para serem testadas
@@ -50,16 +53,22 @@ export function onScreen(place, box, margin) {
 const TAP_MS = 300, TAP_PX = 24;          // dois toques: rápidos, e quase no mesmo lugar (um só espera isso para apontar)
 const MARK_MS = 6000, FADE_MS = 1000;     // quanto tempo o círculo de quem apontou fica (no fim, apagando)
 const EDGE = 36;                          // o círculo que espera na borda, com a seta, fica a isso dela (cabe inteiro)
+const DRAG_PX = 6;                        // o dedo andou isso num marcador: é um arraste, e não um toque
+const LIFT = 34;                          // no celular, o marcador arrastado fica acima do dedo, à vista
+
+// O lugar de um marcador na tela, guardado para saber se ele mudou ('' fora do mapa).
+const spotKey = spot => (spot ? `${spot.x},${spot.y}` : '');
 
 // onClose: a tela fechou.
 export function createImageView({ onClose }) {
   const $ = id => document.getElementById(id);
   const sheet = $('clueView'), stage = $('clueStage'), img = $('clueImage'), wait = $('clueWait'), retry = $('btnClueRetry');
-  const layer = $('clueMarks');
+  const layer = $('clueMarks'), pieces = $('clueTokens'), bench = $('clueBench'), benchRow = $('clueBenchRow'), benchNote = $('clueBenchNote');
   const fingers = new Map();
   const marks = new Map();   // quem apontou → o círculo dele ({ spot, name, hue, born, timer, el, w })
+  const tokens = new Map();  // os marcadores de um mapa: de quem → { el, img, letter, name, spot, at }
   let shown = null, url = '', view = WHOLE, size = { w: 0, h: 0 }, box = size, max = 1;
-  let pending = null, still = false, watcher = null;
+  let pending = null, still = false, watcher = null, drag = null;
 
   function draw(next, smooth = false) {
     view = bounded(next, size, box, max);
@@ -68,6 +77,7 @@ export function createImageView({ onClose }) {
     img.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
     stage.classList.toggle('is-zoomed', view.z > 1);
     for (const m of marks.values()) place(m, move);
+    for (const t of tokens.values()) if (t.spot) settleToken(t, move);
   }
 
   // A imagem inteira no espaço que há (a tela virou, a janela mudou). Uma imagem pequena cresce até o dobro.
@@ -90,12 +100,17 @@ export function createImageView({ onClose }) {
     fingers.clear();
     settle(false);
     for (const key of [...marks.keys()]) unmark(key);
+    drop(false);
+    for (const t of tokens.values()) t.el.remove();
+    tokens.clear();
+    bench.hidden = true;
   }
 
   // Busca a imagem e mostra. Enquanto isso, o nome já aparece; se não vier, dá para tentar de novo.
   async function load() {
     const now = shown;
     clear();
+    drawTokens();   // a fileira de fora já aparece; os do mapa, quando a imagem chegar
     retry.hidden = true;
     wait.hidden = false;
     wait.textContent = 'Abrindo a imagem…';
@@ -110,6 +125,7 @@ export function createImageView({ onClose }) {
       img.hidden = false;
       fit();
       for (const m of marks.values()) reveal(m);   // quem apontou enquanto ela vinha
+      drawTokens();
     } catch (e) {
       if (shown !== now) return;
       wait.textContent = 'Não consegui abrir a imagem. Confira a internet.';
@@ -185,6 +201,146 @@ export function createImageView({ onClose }) {
     if (fire && spot) shown?.point?.(spot);
   }
 
+  /* ------------------------------------------------------------ os marcadores de um mapa */
+  // shown.tokens: { list(), move(key, spot), tap(key) }, em que list() dá os marcadores ({ key, name, hue, face,
+  // spot, movable, mine }; spot null: fora do mapa); move(key, spot) recebe onde um marcador foi solto (null: na
+  // faixa de fora); tap(key), um toque num marcador que a pessoa pode mover. smooth: os que mudaram de lugar
+  // deslizam até o lugar novo (alguém os moveu em outro aparelho).
+  function drawTokens(smooth = false) {
+    const all = shown?.tokens?.list() || [], keys = new Set(all.map(t => t.key));
+    for (const [key, t] of tokens) {
+      if (keys.has(key)) continue;
+      if (drag?.key === key) drop(false);
+      t.el.remove();
+      tokens.delete(key);
+    }
+    let order = 0;
+    for (const data of all) {
+      const t = tokens.get(data.key) || makeToken(data.key);
+      Object.assign(t, { movable: data.movable });
+      t.el.dataset.hue = data.hue;
+      t.el.classList.toggle('is-mine', !!data.mine);
+      t.el.classList.toggle('can-move', !!data.movable);
+      t.el.setAttribute('aria-label', `${data.name}, ${data.spot ? 'no mapa' : 'fora do mapa'}`);
+      t.name.textContent = data.name;
+      t.letter.textContent = Array.from(data.name.trim())[0]?.toUpperCase() || '?';
+      if (data.face) {
+        if (t.img.getAttribute('src') !== data.face) t.img.src = data.face;
+      } else {
+        t.img.removeAttribute('src');
+      }
+      t.el.classList.toggle('has-face', !!data.face);
+      if (drag?.key === data.key) continue;   // o que está sendo arrastado fica com o dedo
+      const was = t.at;
+      t.spot = data.spot;
+      t.at = spotKey(data.spot);
+      if (data.spot) {
+        if (t.el.parentNode !== pieces) {
+          pieces.append(t.el);
+          settleToken(t, 'none');
+        } else {
+          settleToken(t, smooth && was !== t.at ? 'transform .45s ease-in-out' : 'none');
+        }
+        t.el.hidden = img.hidden;   // no mapa, só com a imagem na tela
+      } else {
+        t.el.style.transform = '';
+        t.el.hidden = false;
+        if (benchRow.children[order] !== t.el) benchRow.insertBefore(t.el, benchRow.children[order] || null);
+        order++;
+      }
+    }
+    showBench();
+  }
+
+  // A faixa de fora: em todo mapa com marcadores, também com todos no mapa (assim a imagem não muda de tamanho).
+  // Enquanto um marcador do mapa é arrastado, ela se acende: é ali que ele sai do mapa.
+  function showBench() {
+    const out = benchRow.children.length > 0, leaving = !!drag?.moving && !!drag.from;
+    bench.hidden = !tokens.size;
+    bench.classList.toggle('is-target', leaving);
+    benchNote.hidden = out && !leaving;
+    benchNote.textContent = leaving ? 'solte aqui para tirar do mapa' : 'ninguém';
+  }
+
+  function makeToken(key) {
+    const el = document.createElement('div'), face = document.createElement('span'), img = document.createElement('img');
+    const letter = document.createElement('span'), name = document.createElement('span');
+    el.className = 'clue-token';
+    el.setAttribute('role', 'img');
+    face.className = 'clue-token-face';
+    img.alt = '';
+    img.draggable = false;
+    letter.className = 'clue-token-letter';
+    name.className = 'clue-token-name';
+    face.append(img, letter);
+    el.append(face, name);
+    const t = { key, el, img, letter, name, spot: null, at: '', movable: false };
+    el.addEventListener('pointerdown', ev => grab(t, ev));
+    tokens.set(key, t);
+    return t;
+  }
+
+  function settleToken(t, move) {
+    const p = placeOf(t.spot, view, size);
+    t.el.style.transition = move;
+    t.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+  }
+
+  // Arrastar: o marcador vai com o dedo (uma cópia dele, por cima de tudo) e, solto, fica onde caiu. Um toque, sem
+  // arrastar, é o tap.
+  function grab(t, ev) {
+    if (!t.movable || ev.button || drag) return;
+    ev.stopPropagation();   // não é o começo de um arraste da imagem, nem um toque para apontar
+    ev.preventDefault();
+    t.el.setPointerCapture(ev.pointerId);
+    drag = { key: t.key, t, id: ev.pointerId, x: ev.clientX, y: ev.clientY, from: t.spot, moving: false, ghost: null,
+      lift: ev.pointerType === 'mouse' ? 0 : LIFT };
+  }
+  function follow(ev) {
+    if (!drag || ev.pointerId !== drag.id) return;
+    if (!drag.moving) {
+      if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < DRAG_PX) return;
+      drag.moving = true;
+      const ghost = drag.ghost = drag.t.el.cloneNode(true);
+      ghost.classList.add('is-ghost');
+      ghost.style.transition = 'none';
+      ghost.hidden = false;
+      document.body.append(ghost);
+      drag.t.el.classList.add('is-lifted');
+      showBench();
+    }
+    drag.ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY - drag.lift}px)`;
+  }
+  function release(ev) {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const { t, moving, lift } = drag;
+    if (!moving) {
+      drop(false);
+      return shown?.tokens?.tap(t.key);
+    }
+    // onde ele caiu: na faixa de fora, no mapa, ou fora dos dois (aí, volta para onde estava)
+    const x = ev.clientX, y = ev.clientY - lift, inside = r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const r = stage.getBoundingClientRect();
+    let spot;
+    if (!bench.hidden && inside(bench.getBoundingClientRect())) spot = null;
+    else if (inside(r) && !img.hidden) spot = spotOf({ x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 }, view, size) || undefined;
+    drop(true);
+    if (spot === undefined || spotKey(spot) === t.at) return drawTokens();
+    shown?.tokens?.move(t.key, spot);
+  }
+  // Acaba o arraste (moved: o marcador foi solto, e quem chamou vai dizer onde ele ficou).
+  function drop(moved) {
+    if (!drag) return;
+    drag.ghost?.remove();
+    drag.t.el.classList.remove('is-lifted');
+    try { drag.t.el.releasePointerCapture(drag.id); } catch (e) {}
+    drag = null;
+    if (!moved) showBench();
+  }
+  document.addEventListener('pointermove', follow);
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', ev => { if (drag?.id === ev.pointerId) { drop(false); drawTokens(); } });
+
   /* ------------------------------------------------------------ os dedos e o mouse */
   const at = ev => {
     const r = stage.getBoundingClientRect();
@@ -242,8 +398,9 @@ export function createImageView({ onClose }) {
   }, true);
 
   return {
-    // next: { id, title, note, load, point? }, em que load() busca a imagem (os bytes) e point(spot) recebe o
-    // ponto de um toque (de 0 a 1): sem ele, um toque não aponta.
+    // next: { id, title, note, load, point?, tokens? }, em que load() busca a imagem (os bytes) e point(spot)
+    // recebe o ponto de um toque (de 0 a 1): sem ele, um toque não aponta. tokens: os marcadores, num mapa (veja
+    // drawTokens).
     open(next) {
       const opening = !shown;
       shown = next;
@@ -261,6 +418,8 @@ export function createImageView({ onClose }) {
     },
     close,
     mark,
+    // Os marcadores mudaram (smooth: alguém os moveu, e eles deslizam até o lugar novo).
+    tokens: smooth => drawTokens(smooth),
     get id() { return shown?.id ?? null; }
   };
 }

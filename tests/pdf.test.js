@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync, inflateSync } from 'node:zlib';
-import { A4, createPdf, encode, readFont } from '../src/lib/pdf.js';
+import { A4, createPdf, encode, readFont, jpegSize } from '../src/lib/pdf.js';
 import { toPdf } from '../src/themes/arkham/sheet-pdf.js';
 import * as S from '../src/themes/arkham/sheet.js';
 
@@ -122,6 +122,37 @@ const sheetPages = async (record, opts) => (await read(await toPdf(record, { fac
 const inside = pages => pages.flat().filter(t => t.x < 35 || t.x + t.text.length * t.size * .6 > A4.width - 35 || t.y < 30 || t.y > A4.height - 24);
 // os textos da mesma linha de t, da esquerda para a direita
 const beside = (texts, t, wide = 600) => texts.filter(x => Math.abs(x.y - t.y) < 2.5 && x.x >= t.x - 20 && x.x < t.x + wide).sort((a, b) => a.x - b.x).map(x => x.text);
+
+// Um JPEG de mentira, só com o cabeçalho (o tamanho e as cores): basta para montar o PDF.
+const fakeJpeg = (w, h, colors = 3) => Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0,
+  0xff, 0xc0, 0, 8 + 3 * colors, 8, h >> 8, h & 255, w >> 8, w & 255, colors, ...Array.from({ length: colors }, (_, i) => [i + 1, 0x11, 0]).flat(),
+  0xff, 0xd9]);
+const asText = bytes => `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`;
+
+test('o tamanho de um JPEG e as cores dele, lidos do cabeçalho', () => {
+  assert.deepEqual(jpegSize(fakeJpeg(256, 200)), { width: 256, height: 200, colors: 3 });
+  assert.deepEqual(jpegSize(fakeJpeg(16, 16, 1)), { width: 16, height: 16, colors: 1 });
+  assert.equal(jpegSize(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0])), null);
+  assert.equal(jpegSize(new Uint8Array([0xff, 0xd8, 0xff])), null);
+});
+
+test('a folha da ficha: o retrato colado no alto, e o nome ao lado dele', async () => {
+  const record = { name: 'Amélia Prado', sheet: S.emptySheet(), counters: {} };
+  const made = async face => {
+    const blob = await toPdf({ ...record, face }, { face: async () => null, now: new Date(2026, 11, 13) });
+    const raw = Buffer.from(await blob.arrayBuffer()).toString('latin1'), { pages } = await read(blob);
+    return { x: Math.round(pages[0].find(t => t.text === 'Amélia Prado').x), images: (raw.match(/\/Subtype \/Image/g) || []).length, raw, pages };
+  };
+  const plain = await made(undefined), framed = await made(asText(fakeJpeg(256, 256)));
+  assert.deepEqual([plain.x, plain.images], [36, 0]);
+  assert.deepEqual([framed.x, framed.images], [90, 1]);
+  assert.match(framed.raw, /\/Width 256 \/Height 256 \/ColorSpace \/DeviceRGB/);
+  assert.deepEqual(inside(framed.pages), []);
+  // em cinza, em outro formato ou estragado: a folha sai sem ele
+  for (const wrong of [asText(fakeJpeg(16, 16, 1)), 'data:image/png;base64,iVBORw0KGgo=', 'qualquer coisa']) {
+    assert.equal((await made(wrong)).images, 0, wrong.slice(0, 30));
+  }
+});
 
 test('a folha da ficha: o nome, a época, os valores da mesa e todas as perícias, dentro das margens', async () => {
   const sheet = S.emptySheet();

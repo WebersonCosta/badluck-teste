@@ -161,8 +161,8 @@ plano completo está em `docs/plano-mesa-compartilhada.md`).
 
 ### Documentos e pistas
 
-Na versão 1.9, por enquanto só no endereço de teste. O Guardião mostra imagens aos jogadores (uma carta, um
-mapa, a foto de um recorte de jornal), a todos ou só a quem ele escolher.
+Desde a versão 1.9. O Guardião mostra imagens aos jogadores (uma carta, um mapa, a foto de um recorte de
+jornal), a todos ou só a quem ele escolher.
 
 - **Antes da sessão:** na folha da **Mesa**, toque em **Preparar as pistas da sessão** e em **Escolher
   imagens**. No computador, dá também para colar um print (Ctrl+V) ou arrastar as imagens para a folha. Cada
@@ -299,7 +299,7 @@ O app tem dois endereços:
 | **Teste** | https://webersoncosta.github.io/badluck-teste/ | A próxima versão, para testar antes de publicar |
 
 O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita (por
-exemplo, `BadLuck · v1.8`; até a 1.6, só o número, e o nome ficava grande no alto da tela).
+exemplo, `BadLuck · v1.9`; até a 1.6, só o número, e o nome ficava grande no alto da tela).
 No endereço de teste eles vêm em vermelho, com a palavra "teste" e o número do envio
 (`BadLuck · v1.9 · teste 32`). Esse número sobe a cada envio: é o jeito de saber se a versão nova
 já chegou.

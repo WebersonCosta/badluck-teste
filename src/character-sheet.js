@@ -1,5 +1,6 @@
 import { characterKey, cleanCounters } from './core/counters.js';
 import { closeOnBackdrop } from './lib/util.js';
+import { packFace, cleanFace } from './lib/picture.js';
 
 // A ficha do investigador: um formulário com as contas já feitas, aberto pelo botão "Ficha", no alto
 // da tela, dentro e fora de uma mesa. O que a ficha tem e as contas são do tema (no Arkham,
@@ -15,7 +16,9 @@ import { closeOnBackdrop } from './lib/util.js';
 // ser a caixinha da evolução, que o app marca num sucesso e qualquer um desmarca.
 //
 // Cada ficha fica guardada no aparelho junto com os valores da mesa do mesmo investigador:
-// saved.characters[chave do nome] = { name, counters, sheet }, o mesmo lugar que room-counters.js usa.
+// saved.characters[chave do nome] = { name, counters, sheet, face }, o mesmo lugar que room-counters.js usa.
+// face é o retrato (no alto da ficha): fica com o investigador, e não dentro da ficha, porque quem joga sem
+// ficha também pode pôr um, para o marcador dele nos mapas da mesa.
 // A ficha dá os máximos de PV, SAN, Sorte e PM; o valor atual de cada um é o contador da mesa, que a
 // ficha mostra e deixa mudar. Na mesa, os valores do investigador com que a pessoa entrou vão para a
 // mesa como pelo botão perto da bandeja; a ficha em si nunca sai do aparelho, a não ser num arquivo
@@ -31,12 +34,14 @@ const onScreen = () => new Promise(done => requestAnimationFrame(() => setTimeou
 
 // rules: a ficha do tema (theme.sheet); list: os contadores do tema ({ id, short, name }); saved/save:
 // o que a mesa guarda no aparelho (room-panel.js); playing(): o nome do investigador na mesa (null
-// fora dela, e para o Guardião); onCounters(chave): os valores daquele investigador mudaram pela ficha.
+// fora dela, e para o Guardião); onCounters(chave): os valores daquele investigador mudaram pela ficha;
+// onFace(chave): o retrato dele mudou.
 // onTest(teste, escolhido): o teste (ou o dano de uma arma) pronto, com os valores de agora, ou null (veja
 // look); escolhido: acabou de ser tocado.
-export function createCharacterSheet({ rules, list, saved, save, unlock, playing, onCounters, onTest }) {
+export function createCharacterSheet({ rules, list, saved, save, unlock, playing, onCounters, onFace, onTest }) {
   const $ = id => document.getElementById(id);
   const panel = $('charSheet'), card = $('charCard'), body = $('charBody'), message = $('charMsg'), fileInput = $('charFile'), sides = $('charSides');
+  const faceButton = $('btnCharFace'), faceBox = $('charFaceBox'), faceFile = $('charFaceFile');
   const ids = list.map(c => c.id);
   if (!saved.characters || typeof saved.characters !== 'object') saved.characters = {};
 
@@ -106,6 +111,7 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
       : [identity(), characteristics(), pools(), weapons(), skills(), turnOver()]), actionsBox = actions());
     for (const b of sides.children) b.setAttribute('aria-pressed', String(b.dataset.side === side));
     body.dataset.side = side;
+    showFace();
     refresh();
     card.scrollTop = keep ? scroll : 0;
   }
@@ -392,6 +398,7 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
     else side = 'front';            // uma ficha nova começa pelo nome
     if (ready && !ready.key) ready = null;   // o teste era de uma ficha nova que saiu de vista
     scrolls = {};
+    openFaceBox(false);
     build();
   }
 
@@ -543,15 +550,18 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
       const target = other && typeof other === 'object' ? other : (saved.characters[k] = {});
       target.name = name;
       target.sheet = sheet;
+      if (draft.face) target.face = draft.face;   // o retrato escolhido na ficha nova vai junto
       // os valores de uma mesa em que o investigador já esteve continuam; os desta ficha completam
       target.counters = { ...cleanCounters(ids, draft.counters), ...cleanCounters(ids, target.counters) };
       key = k;
+      if (draft.face) onFace?.(k);
       draft = null;
       follow(null, k === playingKey());
     }
     saved.lastSheet = key;
     save();
     renderEnds();
+    showFace();
     say(`Ficha de ${name} guardada neste aparelho.`);
   }
 
@@ -698,7 +708,7 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
     const rec = record();
     if (!rec) return;
     commit();
-    deliver(new File([rules.toMarkdown({ name: rec.name, sheet, counters: values() })], rules.fileName(rec.name), { type: 'text/markdown' }));
+    deliver(new File([rules.toMarkdown({ name: rec.name, sheet, counters: values(), face: rec.face })], rules.fileName(rec.name), { type: 'text/markdown' }));
   }
 
   async function exportPdf(button) {
@@ -710,7 +720,7 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
     button.textContent = 'Preparando o PDF…';
     try {
       await onScreen();
-      const blob = await rules.toPdf({ name: rec.name, sheet, counters: values() });
+      const blob = await rules.toPdf({ name: rec.name, sheet, counters: values(), face: rec.face });
       await deliver(new File([blob], rules.fileName(rec.name, 'pdf'), { type: 'application/pdf' }));
     } catch (e) {
       console.error(e);
@@ -762,6 +772,7 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
       show('');
       draft.sheet = sheet = read.sheet;
       draft.counters = cleanCounters(ids, read.counters);
+      if (read.face) draft.face = read.face;
       synced = rules.sheetCounters(sheet);
       follow(null);
       build();
@@ -772,6 +783,9 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
     if (!(k === playingKey() && target.name)) target.name = read.name;   // na mesa, fica o nome da mesa
     target.sheet = read.sheet;
     target.counters = { ...cleanCounters(ids, target.counters), ...cleanCounters(ids, read.counters) };
+    // o retrato do arquivo vale; um arquivo sem retrato (de antes deles, ou tirado) deixa o que já havia
+    const newFace = read.face && read.face !== target.face;
+    if (newFace) target.face = read.face;
     key = k;
     draft = null;
     sheet = target.sheet;
@@ -782,8 +796,86 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
     side = 'front';
     scrolls = {};
     build();
+    if (newFace) onFace?.(k);
     say(`Ficha de ${target.name} aberta do arquivo.`);
   }
+
+  /* ------------------------------------------------------------ o retrato */
+  // k: a chave de um investigador; '' é a ficha nova, que leva o retrato quando ganhar um nome.
+  const faceOf = k => cleanFace(k ? saved.characters[k]?.face : draft?.face);
+  function showFace() {
+    const url = faceOf(key), small = faceButton.firstElementChild, who = record()?.name;
+    small.hidden = !url;
+    if (url) small.src = url;
+    else small.removeAttribute('src');
+    faceButton.classList.toggle('is-empty', !url);
+    faceButton.setAttribute('aria-label', url ? `Retrato${who ? ` de ${who}` : ''}: ver, trocar ou tirar` : 'Pôr um retrato do investigador');
+    if (url) $('charFaceBig').src = url;
+    else openFaceBox(false);
+  }
+  function openFaceBox(open = faceBox.hidden) {
+    faceBox.hidden = !open;
+    faceButton.setAttribute('aria-expanded', String(open));
+    if (open) {
+      $('charFaceNote').textContent = 'O retrato aparece aqui, no arquivo e no PDF da ficha e, na mesa, no marcador do ' +
+        'investigador nos mapas. Fica guardado neste aparelho.';
+    }
+  }
+  function setFace(k, url) {
+    const target = k ? saved.characters[k] : draft;
+    if (!target || typeof target !== 'object') return;
+    if (url) target.face = url;
+    else delete target.face;
+    if (k) save();
+    if (k === key) showFace();
+    if (k) onFace?.(k);
+  }
+  // Escolhe a imagem do retrato de um investigador (o da ficha à vista, ou o da mesa, pelo mapa). Devolve o que
+  // dizer a quem escolheu, ou null se a escolha foi desistida.
+  let faceWait = null;
+  function pickFace(k = key) {
+    faceWait?.done(null);
+    return new Promise(done => {
+      faceWait = { k, done };
+      faceFile.click();
+    });
+  }
+  faceFile.addEventListener('change', async () => {
+    const file = faceFile.files?.[0], wait = faceWait;
+    faceFile.value = '';
+    faceWait = null;
+    if (!wait) return;
+    if (!file) return wait.done(null);
+    let url;
+    try {
+      url = await packFace(file);
+    } catch (e) {
+      return wait.done('Não deu para abrir essa imagem. Tente outra, como uma foto em JPEG.');
+    }
+    if (wait.k && !saved.characters[wait.k] && wait.k === playingKey()) saved.characters[wait.k] = { name: playing() };
+    setFace(wait.k, url);
+    wait.done(wait.k ? 'Retrato guardado neste aparelho.' : 'Retrato escolhido: ele fica guardado quando a ficha ganhar um nome.');
+  });
+  faceFile.addEventListener('cancel', () => {
+    faceWait?.done(null);
+    faceWait = null;
+  });
+  faceButton.addEventListener('click', () => {
+    unlock();
+    if (faceOf(key)) openFaceBox();
+    else pickFace(key).then(said => said && say(said));
+  });
+  $('btnFaceChange').addEventListener('click', () => pickFace(key).then(said => said && say(said)));
+  $('btnFaceRemove').addEventListener('click', () => {
+    const who = record()?.name;
+    if (!confirm(`Tirar o retrato${who ? ` de ${who}` : ''}?`)) return;
+    setFace(key, null);
+    say('Retrato tirado.');
+  });
+  // um toque em outro lugar da ficha fecha a caixa do retrato
+  card.addEventListener('click', ev => {
+    if (!faceBox.hidden && !faceBox.contains(ev.target) && !faceButton.contains(ev.target)) openFaceBox(false);
+  });
 
   /* ------------------------------------------------------------ abrir e fechar */
   // A ficha que abre: a do investigador da mesa; senão, a última vista, a do nome usado na última
@@ -961,7 +1053,7 @@ export function createCharacterSheet({ rules, list, saved, save, unlock, playing
   $('btnSheet').hidden = false;
 
   return {
-    open, close, update, mark, turn, rolled,
+    open, close, update, mark, turn, rolled, pickFace,
     // os valores da mesa mudaram fora da ficha: o teste pronto (a SAN, a Sorte) pode ter outro valor
     refreshTest: () => tell(),
     clearTest() {

@@ -1,4 +1,5 @@
-import { A4, createPdf, readFont } from '../../lib/pdf.js';
+import { A4, createPdf, readFont, jpegSize } from '../../lib/pdf.js';
+import { cleanFace, bytesOf } from '../../lib/picture.js';
 import {
   ERAS, IDENTITY, CHARACTERISTICS, UNARMED, STORY, MONEY, half, fifth, derived, combat, points, skillRows, sheetCounters,
   valueOf, weaponValue, writtenWeapons, wealth, baseText, pct
@@ -27,10 +28,16 @@ function loadFace(id) {
     .catch(() => { delete loaded[id]; return null; });
 }
 
-// record: { name, sheet, counters }, como guardado no aparelho. paper: de onde vem o papel (uma função
-// async que dá um JPEG, { data, width, height }; sem ele, o fundo fica branco). Devolve o arquivo pronto
-// (um Blob).
-export async function toPdf({ name, sheet, counters = {} }, { paper, face = loadFace, now = new Date() } = {}) {
+// O retrato do investigador, para o PDF: um JPEG em cores ({ data, width, height }), ou null.
+function portrait(url) {
+  const data = cleanFace(url) && bytesOf(url), size = data && jpegSize(data);
+  return size?.colors === 3 && size.width && size.height ? { data, width: size.width, height: size.height } : null;
+}
+
+// record: { name, sheet, counters, face }, como guardado no aparelho (face: o retrato, que vai colado no alto
+// da frente). paper: de onde vem o papel (uma função async que dá um JPEG, { data, width, height }; sem ele, o
+// fundo fica branco). Devolve o arquivo pronto (um Blob).
+export async function toPdf({ name, sheet, counters = {}, face: picture }, { paper, face = loadFace, now = new Date() } = {}) {
   const [title, type, number, back] = await Promise.all([face('title'), face('type'), face('number'), paper?.().catch(() => null)]);
   const pdf = createPdf({ ...A4, title: `${name} - ficha do investigador`, creator: 'BadLuck' });
   const F = {
@@ -39,6 +46,7 @@ export async function toPdf({ name, sheet, counters = {} }, { paper, face = load
     number: pdf.font(number, { name: 'Cinzel-Bold', bold: true })
   };
   const skin = back && { image: pdf.image(back), layer: pdf.screenLayer('Papel antigo') }, pages = [];
+  const photo = portrait(picture), still = photo && pdf.image(photo);
   const era = ERAS.find(e => e.id === sheet.era) || ERAS[0], d = derived(sheet);
   let p = null;   // a página em que se escreve
 
@@ -89,8 +97,12 @@ export async function toPdf({ name, sheet, counters = {} }, { paper, face = load
   // A frente. Devolve se as armas couberam nela.
   function front() {
     turn();
-    // ---- o alto: o nome, a época e a identificação
-    p.text(name, LEFT, 62, { font: F.title, size: 28, color: INK, max: 320, least: .5 });
+    // ---- o alto: o retrato (colado no canto, como uma foto), o nome, a época e a identificação
+    if (still) {
+      p.image(still, LEFT, 26, 44, 44);
+      p.rect(LEFT, 26, 44, 44, { stroke: STRONG, line: .75 });
+    }
+    p.text(name, still ? LEFT + 54 : LEFT, 62, { font: F.title, size: 28, color: INK, max: still ? 266 : 320, least: .5 });
     p.text(era.title, RIGHT, 48, { font: F.title, size: 13, color: RED, align: 'right', spacing: .5, max: 190 });
     small('Chamado de Cthulhu, 7ª edição', RIGHT, 61, { align: 'right', size: 7.4 });
     p.line(LEFT, 72, RIGHT, 72, { color: STRONG, line: 1.5 });

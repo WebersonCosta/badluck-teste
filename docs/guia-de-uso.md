@@ -1,12 +1,12 @@
 # Guia de uso: BadLuck
 
-Atualizado em 15/12/2026. Versão oficial: **1.8**, publicada em 14/12/2026: tocar numa perícia da ficha para
-**rolar o teste**, com o **nível de sucesso** no resultado (veja "Rolar um teste pela ficha"), e o **ataque** e
-o **dano** de cada arma (veja "Atacar com uma arma"). A 1.7, de 13/12/2026, trouxe a **ficha do investigador**,
-frente e verso, que também se salva em arquivo e em **PDF** (veja "Ficha do investigador"), e o nome novo do
-app, **BadLuck**, com **endereço novo** (veja "Quem já usava o Dados de Arkham"). No endereço de teste, a 1.9
-traz os **documentos e pistas**: o Guardião mostra imagens aos jogadores, a todos ou a quem escolher, e quem
-está vendo uma imagem **aponta** um ponto dela com um toque (veja "Documentos e pistas").
+Atualizado em 15/12/2026. Versão oficial: **1.9**, publicada em 15/12/2026, com os **documentos e pistas**:
+o Guardião mostra imagens aos jogadores, a todos ou a quem escolher, e quem está vendo uma imagem **aponta** um
+ponto dela com um toque (veja "Documentos e pistas"). A 1.8, de 14/12/2026, trouxe os testes pela ficha, com o
+**nível de sucesso** (veja "Rolar um teste pela ficha"), e o **ataque** e o **dano** de cada arma (veja "Atacar
+com uma arma"). A 1.7, de 13/12/2026, trouxe a **ficha do investigador**, frente e verso, que também se salva em
+arquivo e em **PDF** (veja "Ficha do investigador"), e o nome novo do app, **BadLuck**, com **endereço novo**
+(veja "Quem já usava o Dados de Arkham").
 
 O BadLuck é um rolador de dados 3D para RPG, feito para *Call of Cthulhu* (7ª edição). Até a versão
 1.6, ele se chamava **Dados de Arkham**. Os dados caem numa mesa de madeira, à luz de velas, e o
@@ -37,12 +37,12 @@ Desde a versão 1.2, o Guardião e até 6 jogadores podem rolar juntos, cada um 
 
 | | Endereço | Versão | O que tem |
 | --- | --- | --- | --- |
-| **Oficial** | https://webersoncosta.github.io/badluck/ | 1.8 | Tudo o que está neste guia |
-| **Teste** | https://webersoncosta.github.io/badluck-teste/ | 1.8 (teste 30) | É onde as novidades aparecem primeiro, para testar; por enquanto, igual ao oficial |
+| **Oficial** | https://webersoncosta.github.io/badluck/ | 1.9 | Tudo o que está neste guia |
+| **Teste** | https://webersoncosta.github.io/badluck-teste/ | 1.9 (teste 32) | É onde as novidades aparecem primeiro, para testar; por enquanto, igual ao oficial |
 
 - O endereço é todo em **letras minúsculas**: com maiúsculas, aparece "página não encontrada".
 - O nome do app e o número da versão aparecem pequenos no canto de baixo da tela, à direita:
-  **BadLuck · v1.8** no oficial e **BadLuck · v1.8 · teste 30** no teste, em vermelho. O número depois
+  **BadLuck · v1.9** no oficial e **BadLuck · v1.9 · teste 32** no teste, em vermelho. O número depois
   de "teste" sobe a cada envio: é o jeito de saber se a versão nova já chegou.
 - Os dois endereços não se misturam. Cada um guarda à parte as preferências, as fórmulas favoritas
   e a cópia para usar sem internet. Instalado, o oficial se chama **BadLuck** e o teste,
@@ -254,14 +254,14 @@ O Guardião entra com o nome "Guardião". O aparelho que cria a mesa é o do Gua
 - **No computador**, com a janela larga, o painel fica sempre à vista, à direita. **Mesa** e
   **Fechar** escondem e mostram.
 - Com a mesa ligada, o botão mostra quantos estão conectados (**Mesa · 3**).
-- **Pistas** (na versão 1.9, no endereço de teste): para o jogador, depois que o Guardião mostra a primeira,
+- **Pistas** (desde a versão 1.9): para o jogador, depois que o Guardião mostra a primeira,
   as miniaturas das pistas desta mesa, entre a lista e as rolagens. Um toque abre a imagem; **ver todas**
   abre a lista inteira (veja "Documentos e pistas").
 
 ### Rolar na mesa
 
 Role como sempre. Dentro de uma mesa, aparece acima da bandeja a linha com quem vê a rolagem,
-**Rótulo** e **Rolagens** (e, para o Guardião, **Pistas**, na versão 1.9).
+**Rótulo** e **Rolagens** (e, para o Guardião, **Pistas**, desde a versão 1.9).
 
 **Quem vê a rolagem.** O primeiro botão da linha diz quem vai ver a próxima rolagem, e um toque
 troca:
@@ -385,7 +385,7 @@ Para um lugar ocupado por engano, ou de alguém que trocou de aparelho e aparece
   Guardião, nem ela vê mais.
 - A proteção é feita na própria mesa, no servidor: só o Guardião consegue tirar alguém.
 
-### Documentos e pistas (versão 1.9, no endereço de teste)
+### Documentos e pistas (desde a versão 1.9)
 
 O Guardião mostra imagens aos jogadores: uma carta, um mapa, a foto de um recorte de jornal. Para todos, ou só
 para quem ele escolher.
@@ -698,7 +698,7 @@ normal.
   você está, as rolagens esperando conexão e uma chave sorteada que identifica o aparelho;
 - as fichas dos investigadores, ao lado dos valores;
 - no aparelho do Guardião, os alertas da mesa atual, que se apagam ao encerrar a mesa;
-- as pistas (na versão 1.9): as que o Guardião preparou, com as imagens, e as que cada jogador recebeu, até
+- as pistas: as que o Guardião preparou, com as imagens, e as que cada jogador recebeu, até
   ele apagar (ou o Guardião recolher).
 
 **Na mesa compartilhada** (no servidor, só enquanto a mesa existe): o código, a escolha de quem vê
@@ -738,6 +738,7 @@ uso. As imagens não ficam num endereço público: só os aparelhos da mesa que 
 | 1.6 | 15/11/2026 | A logo nova, em 3D, nos ícones do app e na prévia dos links (o convite da mesa) |
 | 1.7 | 13/12/2026 | A ficha do investigador, frente e verso, que se salva em arquivo e em PDF; o nome novo, BadLuck, com endereço novo; o alto da tela livre para os dados |
 | 1.8 | 14/12/2026 | Rolar um teste tocando na ficha, com o nível de sucesso no resultado e a marca da evolução; o ataque e o dano de cada arma; a primeira abertura se recupera sozinha quando a internet trava num arquivo |
+| 1.9 | 15/12/2026 | Na mesa compartilhada, os documentos e pistas: o Guardião mostra imagens a todos ou a quem escolher, os jogadores as releem depois, e quem está vendo aponta um ponto da imagem com um toque |
 
 ## 13. Limitações atuais
 
@@ -812,7 +813,7 @@ uso. As imagens não ficam num endereço público: só os aparelhos da mesa que 
   - o PV não desce abaixo de zero, então o app não vê se um golpe passou do PV máximo;
   - ficam só no aparelho do Guardião: em outro aparelho, ele não vê os alertas de antes;
   - não há alertas de Sorte nem de PM.
-- Documentos e pistas (versão 1.9, no endereço de teste):
+- Documentos e pistas:
   - só imagens: não há PDF, texto nem som. Um formato que o navegador não abre (como o HEIC, no computador)
     é recusado com um aviso;
   - o app reduz as imagens: num mapa muito grande, cheio de letras miúdas, elas podem perder um pouco de
@@ -919,9 +920,9 @@ jogo é por voz no Discord, então só vale construir o que faz algo que a voz n
   rolar, com o nível de sucesso (veja "Rolar um teste pela ficha"), e o ataque e o dano das armas (veja
   "Atacar com uma arma"), publicados na versão 1.8. Depois, talvez: a evolução guiada no fim da aventura,
   gastar Sorte num teste que falhou por pouco e comparar um teste resistido.
-- **Em teste (fase 6), documentos e pistas:** o Guardião prepara imagens (mapas, cartas, fotos) e mostra
-  para todos ou para jogadores escolhidos, e quem está vendo aponta um ponto da imagem com um toque, na
-  versão 1.9, no endereço de teste (veja "Documentos e pistas").
+- **Feita (fase 6), documentos e pistas:** o Guardião prepara imagens (mapas, cartas, fotos) e mostra
+  para todos ou para jogadores escolhidos, e quem está vendo aponta um ponto da imagem com um toque,
+  publicados na versão 1.9 (veja "Documentos e pistas").
 - **Fase 7, polimento e atmosfera:** as velas reagindo ao jogo (rolagem secreta, perda de Sanidade),
   trilha sonora e efeitos do Guardião.
 - **Guardada para depois:** a mesa ritual 3D, com a visão da mesa inteira. Na sessão, a lista de

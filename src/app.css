@@ -54,6 +54,13 @@ body {
   pointer-events: none;
 }
 .hud-top > * { pointer-events: auto; }
+/* O botão "Mapa" (room-clues.js), quando a mesa tem um mapa à vista: logo abaixo do cabeçalho, à esquerda, em
+   qualquer tela. Na linha do cabeçalho, com os outros quatro, ele não cabe num celular de 360 px. Os alertas do
+   Guardião, que também aparecem ali, ficam por cima dele. */
+.hud-top > .map-button {
+  position: absolute; top: 100%; left: max(16px, env(safe-area-inset-left, 0px)); margin-top: 4px;
+  color: var(--c-accent); border-color: var(--c-accent); background: var(--c-accent-soft);
+}
 /* fora da vista, mas lido pelos leitores de tela (o nome do app, no alto) */
 .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
@@ -615,6 +622,9 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .clue-tools > p, .clue-show > p { margin: 0; }
 .clue-show { display: flex; flex-direction: column; gap: 6px; }
 .clue-show .sheet-save { margin-top: 2px; }
+.clue-map-toggle { display: flex; align-items: center; gap: 10px; font-family: var(--font-ui); font-size: .8rem; color: var(--c-text); cursor: pointer; }
+.clue-map-toggle input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--c-accent); }
+#clueMapHint { margin-top: -4px; }
 .clue-who { display: flex; flex-wrap: wrap; gap: 6px; }
 .clue-who-chip { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .clue-who-chip[aria-pressed="false"] { text-decoration: none; }   /* aqui, quem não foi escolhido não é riscado */
@@ -654,12 +664,6 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
   position: absolute; left: 50%; top: 50%; width: 0; height: 0;
   animation: mark-out 1s ease-in 5s forwards;
 }
-.clue-mark[data-hue="1"] { --mark: #4fc3f7; }
-.clue-mark[data-hue="2"] { --mark: #ff8a50; }
-.clue-mark[data-hue="3"] { --mark: #8bd17c; }
-.clue-mark[data-hue="4"] { --mark: #f06292; }
-.clue-mark[data-hue="5"] { --mark: #b39ddb; }
-.clue-mark[data-hue="6"] { --mark: #4dd0c0; }
 .clue-mark-ring {
   position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; box-sizing: border-box;
   border: 3px solid var(--mark); border-radius: 50%;
@@ -688,6 +692,59 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .clue-mark.is-away::before { content: ''; position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; }   /* do tamanho de um dedo */
 .clue-mark.is-away .clue-mark-ring { background: rgba(0, 0, 0, .55); }
 .clue-mark.is-away .clue-mark-arrow { display: block; }
+/* Num mapa, os marcadores dos investigadores (image-view.js): o retrato num círculo da cor do lugar, ou a primeira
+   letra do nome, e o nome embaixo. O que a pessoa pode mover pega o dedo; os outros deixam o toque passar para a
+   imagem (apontar). O próprio tem um contorno claro a mais. Arrastado, ele fica apagado no lugar, e uma cópia dele
+   vai com o dedo (um pouco acima, no celular, para ficar à vista). Os que estão fora do mapa esperam numa faixa
+   embaixo da imagem, sempre da mesma altura: assim a imagem não muda de tamanho (nem perde a ampliação) quando
+   alguém entra no mapa ou sai dele. */
+.clue-stage > .clue-tokens { grid-area: auto; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.clue-token {
+  --mark: #f2c14e;
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0; touch-action: none; pointer-events: none;
+}
+:is(.clue-mark, .clue-token)[data-hue="1"] { --mark: #4fc3f7; }
+:is(.clue-mark, .clue-token)[data-hue="2"] { --mark: #ff8a50; }
+:is(.clue-mark, .clue-token)[data-hue="3"] { --mark: #8bd17c; }
+:is(.clue-mark, .clue-token)[data-hue="4"] { --mark: #f06292; }
+:is(.clue-mark, .clue-token)[data-hue="5"] { --mark: #b39ddb; }
+:is(.clue-mark, .clue-token)[data-hue="6"] { --mark: #4dd0c0; }
+.clue-token.can-move { pointer-events: auto; cursor: grab; }
+.clue-token-face {
+  position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; box-sizing: border-box; overflow: hidden;
+  display: grid; place-items: center; border: 3px solid var(--mark); border-radius: 50%; background: #1d1a16;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .8), 0 3px 8px rgba(0, 0, 0, .55);
+}
+.clue-token-face > * { grid-area: 1 / 1; }
+.clue-token-face img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.clue-token:not(.has-face) img, .clue-token.has-face .clue-token-letter { display: none; }
+.clue-token-letter { font: 700 1.05rem/1 var(--font-ui); color: #fff; }
+.clue-token.is-mine .clue-token-face { box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .8), 0 0 0 4px rgba(255, 255, 255, .9), 0 3px 8px rgba(0, 0, 0, .55); }
+.clue-token-name {
+  position: absolute; left: 0; top: 23px; transform: translateX(-50%); max-width: 7rem; box-sizing: border-box; padding: 0 5px;
+  font-family: var(--font-ui); font-size: .64rem; line-height: 1.45; letter-spacing: .02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: #fff; background: rgba(0, 0, 0, .78); border-bottom: 2px solid var(--mark); border-radius: 2px;
+}
+.clue-token.is-lifted { opacity: .3; }
+.clue-token.is-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.clue-token.is-ghost .clue-token-face { transform: scale(1.15); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .8), 0 8px 18px rgba(0, 0, 0, .6); }
+.clue-bench {
+  flex: none; display: flex; align-items: center; gap: 8px; height: 74px; box-sizing: border-box; padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: rgba(255, 255, 255, .03);
+}
+.clue-bench.is-target { border: 1.5px dashed rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .09); }
+.clue-bench-label {
+  flex: none; width: 3.2rem; margin: 0; font-family: var(--font-ui); font-size: .64rem; line-height: 1.3; letter-spacing: .04em;
+  color: rgba(255, 255, 255, .72);
+}
+.clue-bench-row { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; overflow: auto hidden; scrollbar-width: thin; }
+.clue-bench-row:empty { display: none; }
+.clue-bench-note { margin: 0; min-width: 0; font-family: var(--font-ui); font-size: .72rem; color: rgba(255, 255, 255, .5); }
+.clue-bench.is-target .clue-bench-note { color: #fff; }
+.clue-bench .clue-token { position: relative; left: auto; top: auto; flex: none; width: 48px; height: 64px; }
+.clue-bench .clue-token-face { left: 4px; top: 4px; }   /* com espaço para o contorno claro do próprio */
+.clue-bench .clue-token-name { left: 24px; top: 47px; max-width: 48px; }
 @keyframes mark-in { from { transform: scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mark-wave { from { transform: none; opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
 @keyframes mark-out { to { opacity: 0; } }
@@ -729,7 +786,21 @@ body:has(.char-sheet:not([hidden])) :is(.hint, .table-button, .notice.is-held, .
 .char-sides .toggle + .toggle { margin-left: -1px; }
 .char-sides [aria-pressed="true"] { position: relative; color: var(--c-accent); border-color: var(--c-accent); background: var(--c-accent-soft); }
 .char-sides [aria-pressed="false"] { color: var(--c-text-dim); border-color: var(--c-line-strong); text-decoration: none; }
-@media (max-width: 560px) { .char-of { display: none; } }   /* no celular, o título é só "Ficha" */
+/* O retrato do investigador, no lugar do título: um círculo; sem retrato, tracejado, com um "+". Um toque
+   abre a caixa com ele maior, para trocar ou tirar. */
+.char-face {
+  flex: none; width: 40px; height: 40px; padding: 0; overflow: hidden; border-radius: 50%;
+  display: grid; place-items: center; color: var(--c-accent); background: var(--c-panel);
+  border: 1.5px solid var(--c-line-strong); cursor: pointer; touch-action: manipulation;
+}
+.char-face img { width: 100%; height: 100%; object-fit: cover; }
+.char-face.is-empty { border-style: dashed; border-color: var(--c-accent); }
+.char-face.is-empty::before { content: '+'; font: 400 1.5rem/1 var(--font-ui); }
+.char-face[aria-expanded="true"] { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.char-face-box { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.char-face-box img { flex: none; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--c-line-strong); }
+.char-face-tools { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.char-face-tools .sheet-save { margin: 0; }
 .char-msg { margin: 8px 0 0; font-family: var(--font-ui); font-size: .74rem; line-height: 1.4; color: var(--c-accent); }
 .char-body { flex: 1 0 auto; display: flex; flex-direction: column; gap: 20px; margin: 0 -14px; padding: 14px 14px 18px; }
 .char-body :is(input, select, textarea) { scroll-margin: 100px 0 24px; -webkit-user-select: text; user-select: text; }

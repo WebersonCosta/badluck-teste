@@ -1,8 +1,8 @@
 // A ligação do app com a mesa compartilhada (o servidor fica em server/): criar a mesa, entrar,
 // manter a conexão viva e voltar sozinho quando ela cai. Não mexe na tela: conta o que aconteceu
 // por onEvent ({ type: 'status' | 'room' | 'members' | 'roll' | 'counters' | 'clue' | 'recalled' |
-// 'point' | 'error' | 'removed' | 'ended', ... }). As imagens das pistas vão e vêm por fora dela
-// (showClue e clueImage).
+// 'point' | 'move' | 'error' | 'removed' | 'ended', ... }). As imagens das pistas e os retratos vão e
+// vêm por fora dela (showClue, clueImage, putFace e faceImage).
 
 export const PROTOCOL = 1;      // o mesmo do servidor (server/room.js)
 const PING_EVERY = 25000;       // um "ping" a cada 25 s mantém a conexão aberta nas redes de celular
@@ -55,7 +55,7 @@ async function clueRequest(server, code, action, body) {
   let res;
   try {
     res = await fetch(`${server}/rooms/${code}/${action}`, { method: 'POST', body, signal: AbortSignal.timeout?.(CLUE_WAIT) });
-    if (res.ok) return await (action === 'image' ? res.arrayBuffer() : res.json());
+    if (res.ok) return await (action === 'image' || action === 'face-image' ? res.arrayBuffer() : res.json());
   } catch (e) {
     throw new Error('offline');
   }
@@ -73,6 +73,25 @@ export async function showClue(server, code, device, clue, image) {
 
 // A imagem de uma pista que este aparelho pode ver.
 export const clueImage = (server, code, device, id) => clueRequest(server, code, 'image', JSON.stringify({ device, id }));
+
+// O retrato do investigador deste aparelho na mesa (os bytes do JPEG; null tira o retrato). Devolve o resumo
+// que a mesa guardou, o mesmo de faceHash.
+export async function putFace(server, code, device, image) {
+  const form = new FormData();
+  form.append('data', JSON.stringify({ device }));
+  if (image) form.append('image', new Blob([image], { type: 'image/jpeg' }));
+  return (await clueRequest(server, code, 'face', form)).face;
+}
+
+// O retrato de um jogador da mesa (seat: o lugar dele).
+export const faceImage = (server, code, device, seat) => clueRequest(server, code, 'face-image', JSON.stringify({ device, seat }));
+
+// O resumo de um retrato, como a mesa calcula (server/room.js): a lista de quem está na mesa leva o resumo do
+// retrato de cada jogador, e o app só manda ou baixa um retrato quando ele muda.
+export async function faceHash(bytes) {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(sum.slice(0, 6), b => b.toString(16).padStart(2, '0')).join('');
+}
 
 // Entra numa mesa (ou volta para ela) e fica conectado até leave(). Se a conexão cai, tenta de
 // novo sozinho, com esperas cada vez maiores, e na hora em que o app volta para a tela ou a

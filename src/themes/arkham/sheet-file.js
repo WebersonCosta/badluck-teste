@@ -4,6 +4,7 @@ import {
   emptySheet, cleanSheet, cleanText
 } from './sheet.js';
 import { counters as COUNTERS } from './rules.js';
+import { cleanFace } from '../../lib/picture.js';
 
 // A ficha do investigador num arquivo Markdown: para guardar, ler fora do app (as tabelas aparecem
 // arrumadas em qualquer visualizador de Markdown, e dá para ler até no bloco de notas) e abrir de
@@ -23,13 +24,15 @@ const label = c => (c.short === c.name ? c.name : `${c.short} (${c.name})`);
 const prose = text => (text || '').split('\n').map(row => row.replace(/^(?=[\\#|])/, '\\')).join('  \n').replace(/^ +$/gm, '');
 const plain = row => row.replace(/^\\(?=[\\#|])/, '');
 
-// record: { name, sheet, counters }, como guardado no aparelho.
-export function toMarkdown({ name, sheet, counters = {} }) {
+// record: { name, sheet, counters, face }, como guardado no aparelho (face: o retrato, que vai dentro do arquivo,
+// como uma imagem em texto).
+export function toMarkdown({ name, sheet, counters = {}, face }) {
   const era = ERAS.find(e => e.id === sheet.era) || ERAS[0];
   const d = derived(sheet), p = points(sheet);
   const out = [`# ${cell(name)}`, '',
     `${era.title}: ficha de Chamado de Cthulhu (7ª edição) feita no app BadLuck. Para usar no app, ` +
     'abra este arquivo pelo botão "Ficha". Os números e os textos podem ser mudados aqui mesmo.', ''];
+  if (cleanFace(face)) out.push(`![Retrato](${face})`, '');
   const table = (head, align, rows) => out.push(line(head), line(align), ...rows.map(line), '');
   const num = ['---', '---:', '---:', '---:', '---:', ':---:'];
 
@@ -84,13 +87,20 @@ const int = s => { const m = /^\s*(\d{1,4})\s*%?\s*$/.exec(s ?? ''); return m ? 
 const first = s => norm(s).split(/[\s(]/)[0];
 const byLabel = (list, text) => list.find(c => first(text) === norm(c.short) || norm(text) === norm(c.name) || first(text) === norm(c.name));
 
-// O texto de um arquivo → { name, sheet, counters }; erro se não parece uma ficha. counters: os
-// valores da tabela "Valores derivados" ({ id: { max, cur } }), como estão no arquivo.
+// O texto de um arquivo → { name, sheet, counters, face? }; erro se não parece uma ficha. counters: os
+// valores da tabela "Valores derivados" ({ id: { max, cur } }), como estão no arquivo; face: o retrato, se
+// o arquivo tem um (a primeira imagem em texto que é um JPEG).
+const PICTURE = /^!\[[^\]]*\]\((data:[^)\s]+)\)$/;
 export function fromMarkdown(text) {
   const tables = [], texts = Object.create(null);   // texts: as linhas de cada texto, pelo título ("antecedentes/fobias e manias")
-  let title = '', table = null, part = '', lines = null;
+  let title = '', table = null, part = '', lines = null, face = '';
   for (const raw of String(text).replace(/^﻿/, '').split(/\r?\n/)) {
-    const row = raw.trim(), head = /^(#{1,6})\s+(\S.*)$/.exec(row);
+    const row = raw.trim(), head = /^(#{1,6})\s+(\S.*)$/.exec(row), picture = PICTURE.exec(row);
+    if (picture) {   // uma imagem não é texto de nenhuma parte da ficha
+      face ||= cleanFace(picture[1]);
+      table = null;
+      continue;
+    }
     if (head) {
       const level = head[1].length, heading = head[2];
       if (!title && level === 1) title = heading;
@@ -170,7 +180,7 @@ export function fromMarkdown(text) {
   }
 
   if (!found) throw new Error('Não parece uma ficha');
-  return { name, sheet: cleanSheet(sheet), counters };
+  return { name, sheet: cleanSheet(sheet), counters, ...(face && { face }) };
 }
 
 // Uma linha da tabela de perícias, no lugar certo da ficha: na perícia impressa com esse nome; na

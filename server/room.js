@@ -157,14 +157,15 @@ export const MAX_CLUES = 40;        // de cada vez, numa mesa (as recolhidas nã
 export const MAX_IMAGE = 1500000;   // bytes: o app reduz cada imagem antes de mandar
 export const MAX_TITLE = 40;
 
-// O pedido do Guardião para mostrar uma pista, conferido: o número dela, o nome, que os jogadores leem, e
-// quem vê ('all', ou os lugares escolhidos, que precisam ser de jogadores desta mesa). null se não servir.
+// O pedido do Guardião para mostrar uma pista, conferido: o número dela, o nome, que os jogadores leem, quem vê
+// ('all', ou os lugares escolhidos, que precisam ser de jogadores desta mesa) e se ela é um mapa (com os
+// marcadores dos jogadores; vale o que veio no último pedido). null se não servir.
 export function readShow(msg, seats) {
   const id = idOf(msg?.id);
   const title = cleanText(msg?.title, MAX_TITLE);
   const chosen = Array.isArray(msg?.to) ? msg.to : [];
   const to = msg?.to === 'all' ? 'all' : seats.filter(s => s.role === 'player' && chosen.includes(s.seat)).map(s => s.seat);
-  return id && title && to.length ? { id, title, to } : null;
+  return id && title && to.length ? { id, title, to, map: msg.map === true } : null;
 }
 
 // As imagens chegam sempre em JPEG: o app converte. Outra coisa não passa (a mesa não guarda arquivos).
@@ -175,10 +176,12 @@ export const widen = (to, more) => (to === 'all' || more === 'all' ? 'all' : [..
 
 export const seesClue = (clue, seat) => seat === GUARDIAN || clue.to === 'all' || clue.to.includes(seat);
 
-// O que um lugar da mesa recebe de uma pista: ela (o nome; a imagem, só quem vê pode pedir), ou só o sinal
-// de que o Guardião mostrou algo a alguém, sem dizer o quê.
+// O que um lugar da mesa recebe de uma pista: ela (o nome; num mapa, onde está cada marcador; a imagem, só quem
+// vê pode pedir), ou só o sinal de que o Guardião mostrou algo a alguém, sem dizer o quê.
 export function clueFor(clue, seat) {
-  return seesClue(clue, seat) ? { id: clue.id, at: clue.at, title: clue.title, to: clue.to } : { id: clue.id, at: clue.at, to: clue.to };
+  if (!seesClue(clue, seat)) return { id: clue.id, at: clue.at, to: clue.to };
+  const seen = { id: clue.id, at: clue.at, title: clue.title, to: clue.to };
+  return clue.map ? { ...seen, map: true, marks: clue.marks || {} } : seen;
 }
 
 // Apontar: um toque numa pista acende um círculo naquele ponto, na tela de quem também a está vendo. x e y vão de
@@ -196,6 +199,29 @@ export function readPoint(msg) {
 export const REMOVED = 'removed';
 export const isPlayerSeat = seat => typeof seat === 'string' && /^j\d{1,3}$/.test(seat);
 
+// Os mapas: uma pista mostrada como mapa ganha os marcadores dos jogadores que a veem. Mover um marcador é como
+// apontar (x e y de 0 a 1, na imagem inteira), mas o lugar fica guardado: quem chega ou volta vê cada marcador
+// onde ele parou. x e y null: o marcador sai do mapa. seat: de quem é o marcador. null se não servir.
+export function readMove(msg) {
+  const id = idOf(msg?.id), seat = isPlayerSeat(msg?.seat) ? msg.seat : null;
+  if (!id || !seat) return null;
+  if (msg.x === null && msg.y === null) return { id, seat, x: null, y: null };
+  const p = readPoint(msg);
+  return p && { id, seat, x: p.x, y: p.y };
+}
+
+// Cada jogador move o seu marcador; o Guardião move todos.
+export const mayMove = (by, seat) => by === GUARDIAN || by === seat;
+
+// Os retratos: cada jogador pode pôr na mesa o retrato do investigador dele, que aparece no marcador dele nos
+// mapas. Um JPEG pequeno (o app faz um quadrado de 256 pontos), guardado com um resumo dos bytes: a lista de quem
+// está na mesa leva só o resumo, e cada aparelho baixa um retrato de novo só quando ele muda.
+export const MAX_FACE = 65536;
+export async function faceHash(bytes) {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(sum.slice(0, 6), b => b.toString(16).padStart(2, '0')).join('');
+}
+
 // O lugar de quem chega pela primeira vez: o próximo de jogador, ou null com a mesa cheia (os lugares
 // tirados pelo Guardião não contam). O número nunca se repete numa mesa: quem chega depois de alguém
 // ter sido tirado não herda o lugar dele, nem as rolagens privadas que só aquele lugar podia ver.
@@ -207,10 +233,12 @@ export function nextSeat(seats) {
 }
 
 // Quem está na mesa, como cada lugar recebe: o lugar, o nome, o papel, a ordem de entrada, se está
-// conectado e, só para quem pode ver (showCounters), os contadores. Para os outros, o campo nem
-// existe. A chave do aparelho (nem o resumo dela) nunca sai do servidor.
-export function publicSeat(s, online, showCounters = false) {
+// conectado, o resumo do retrato (face, de quem pôs um) e, só para quem pode ver (showCounters), os
+// contadores. Para os outros, o campo nem existe. A chave do aparelho (nem o resumo dela) nunca sai do
+// servidor.
+export function publicSeat(s, online, showCounters = false, face = null) {
   const seat = { seat: s.seat, name: s.name, role: s.role, order: s.ord, online };
   if (showCounters && s.counters) seat.counters = JSON.parse(s.counters);
+  if (face && s.role === 'player') seat.face = face;
   return seat;
 }

@@ -16,6 +16,22 @@ const textString = s => `<feff${Array.from({ length: s.length }, (_, i) => s.cha
 const pipe = async (bytes, stream) =>
   new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
+// O tamanho de um JPEG e quantas cores ele tem por ponto (3: em cores; 1: cinza; 4: de gráfica), lidos do
+// cabeçalho dele. null se não for um JPEG que dá para ler.
+export function jpegSize(bytes) {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  for (let i = 2; i + 9 < bytes.length;) {
+    if (bytes[i] !== 0xff) return null;
+    if (bytes[i + 1] === 0xff) { i++; continue; }   // bytes de enchimento antes de uma marca
+    const mark = bytes[i + 1], size = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (mark >= 0xc0 && mark <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mark)) {
+      return { height: (bytes[i + 5] << 8) | bytes[i + 6], width: (bytes[i + 7] << 8) | bytes[i + 8], colors: bytes[i + 9] };
+    }
+    i += 2 + size;
+  }
+  return null;
+}
+
 /* ---------------------------------------------------------------- as letras */
 // O PDF usa aqui a codificação WinAnsi: um byte por letra, com tudo o que o português usa. Estas são as
 // letras dela que não têm o mesmo número no Unicode.

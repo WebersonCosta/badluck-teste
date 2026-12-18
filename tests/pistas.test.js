@@ -5,7 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { forPlayer, statusOf, covered, hueOf } from '../src/room-clues.js';
-import { reduced } from '../src/lib/picture.js';
+import { reduced, faceCrop, cleanFace, bytesOf } from '../src/lib/picture.js';
+import { faceHash } from '../src/core/room-link.js';
+import { faceHash as tableHash } from '../server/room.js';
 import { WHOLE, bounded, zoomed, grip, spotOf, placeOf, onScreen } from '../src/image-view.js';
 
 const names = { j1: 'Ana', j2: 'Bento', j3: 'Carla' };
@@ -49,6 +51,22 @@ test('a imagem viaja com no máximo 3 milhões de pontos, na mesma forma, e nunc
     assert.ok(x >= 1 && y >= 1 && x * y <= 3e6 * 1.002, `${a} × ${b} → ${x} × ${y}`);
   }
   assert.deepEqual(reduced(4000, 3000, 1e6), [1155, 866]);           // mais leve, se ainda passar do limite de bytes
+});
+
+test('o retrato: um quadrado do meio da imagem; numa foto em pé, um pouco acima do meio', () => {
+  assert.deepEqual(faceCrop(400, 400), [0, 0, 400]);
+  assert.deepEqual(faceCrop(800, 400), [200, 0, 400]);
+  assert.deepEqual(faceCrop(400, 1000), [0, 180, 400]);   // sobram 600 de altura: 30% em cima, 70% embaixo
+});
+
+test('o retrato guardado: só um JPEG em texto, até o limite, e o resumo dele igual ao da mesa', async () => {
+  const ok = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==';
+  assert.equal(cleanFace(ok), ok);
+  for (const wrong of [undefined, '', 'data:image/png;base64,iVBORw0KGgo=', 'data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,/9j/ab cd',
+    `data:image/jpeg;base64,/9j/${'A'.repeat(90000)}`, { url: ok }]) assert.equal(cleanFace(wrong), '', String(wrong).slice(0, 40));
+  const bytes = bytesOf(ok);
+  assert.deepEqual([...bytes.slice(0, 3)], [0xff, 0xd8, 0xff]);
+  assert.equal(await faceHash(bytes), await tableHash(bytes));   // o app e a mesa chegam ao mesmo resumo
 });
 
 test('ampliar em volta de um ponto: o que estava sob o dedo continua ali', () => {

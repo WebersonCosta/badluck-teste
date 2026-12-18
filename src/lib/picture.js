@@ -1,5 +1,5 @@
-// As imagens das pistas, antes de viajarem: lidas do aparelho, reduzidas e gravadas de novo em JPEG. Uma
-// foto do celular tem uns 5 MB; assim, fica com menos de 1 MB, na posição certa e sem os dados que a
+// As imagens das pistas e os retratos, antes de viajarem: lidos do aparelho, reduzidos e gravados de novo em
+// JPEG. Uma foto do celular tem uns 5 MB; assim, fica com menos de 1 MB, na posição certa e sem os dados que a
 // câmera põe nela (como o lugar em que foi tirada).
 
 const AREA = 3e6;        // pontos: numa folha A4 (uns 1450 × 2060), a letra miúda continua legível
@@ -64,3 +64,33 @@ export function packPicture(file) {
 
 // A miniatura de uma imagem que chegou da mesa.
 export const thumbOf = bytes => withImage(new Blob([bytes], { type: 'image/jpeg' }), thumb);
+
+// O retrato do investigador: um quadrado de 256 pontos, que aparece no alto da ficha, no arquivo, no PDF e no
+// marcador dos mapas da mesa. Recortado do meio da imagem; numa foto em pé, um pouco acima do meio, onde
+// costuma estar o rosto. Fica guardado como texto (data:image/jpeg;base64,…), junto com a ficha.
+export const FACE = 256;
+export const FACE_LIMIT = 60000;   // bytes: a mesa aceita até 64 KB (MAX_FACE, em server/room.js)
+
+// O pedaço quadrado (x, y, lado) de uma imagem de w × h que vira o retrato.
+export function faceCrop(w, h) {
+  const side = Math.min(w, h);
+  return [(w - side) / 2, h > w ? (h - side) * .3 : (h - side) / 2, side];
+}
+
+export function packFace(file) {
+  return withImage(file, async (img, w, h) => {
+    const [x, y, side] = faceCrop(w, h), canvas = paint(img, [x, y, side, side], FACE, FACE);
+    for (const quality of [.85, .75, .65, .5]) {
+      const url = canvas.toDataURL('image/jpeg', quality);
+      if (url.startsWith('data:image/jpeg;') && bytesOf(url).length <= FACE_LIMIT) return url;
+    }
+    throw new Error('image');
+  });
+}
+
+// Um retrato guardado (ou lido de um arquivo) que serve: um JPEG em texto, sem passar do tamanho. '' se não.
+const FACE_TEXT = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/;
+export const cleanFace = url => (typeof url === 'string' && url.length <= FACE_LIMIT * 1.4 && FACE_TEXT.test(url) ? url : '');
+
+// Os bytes de um retrato guardado como texto.
+export const bytesOf = url => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0));

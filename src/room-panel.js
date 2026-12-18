@@ -1,4 +1,4 @@
-import { newDevice, newRollId, cleanCode, showCode, createRoom, connect } from './core/room-link.js';
+import { newDevice, newRollId, cleanCode, showCode, createRoom, connect, putFace, faceHash } from './core/room-link.js';
 import { createRoomLog } from './room-log.js';
 import { createRoomLabel } from './room-label.js';
 import { createRoomCounters } from './room-counters.js';
@@ -8,6 +8,7 @@ import { sweepTabs } from './core/clue-store.js';
 import { createCharacterSheet } from './character-sheet.js';
 import { APP_NAME, VERSION } from './version.js';
 import { closeOnBackdrop } from './lib/util.js';
+import { cleanFace, bytesOf } from './lib/picture.js';
 
 // O painel da mesa compartilhada. O botão "Mesa", no alto da tela, abre a folha de entrar numa mesa
 // com o código (os jogadores) ou de criar uma (o Guardião). Dentro de uma mesa, ele abre o painel
@@ -112,6 +113,12 @@ export function createRoomPanel({
     rules: sheetRules, list: counterList, saved, save, unlock,
     playing: () => (saved.room && !saved.room.guardian ? saved.name : null),
     onCounters: key => { if (counters.key === key) counters.refresh(); },
+    // o retrato do investigador da mesa mudou: vai para a mesa, e o marcador dele no mapa aberto muda
+    onFace: key => {
+      if (counters.key !== key) return;
+      syncFace();
+      clues.face();
+    },
     onTest
   }) : null;
   // os alertas do Guardião, a partir dos valores dos jogadores (só no aparelho dele)
@@ -127,9 +134,12 @@ export function createRoomPanel({
     save();
     sweepTabs(`${CLUES}-aba-`, saved.clues);
   }
+  // o retrato do investigador deste aparelho na mesa (o texto do JPEG, ou '')
+  const myFace = () => (counters.key ? cleanFace(saved.characters[counters.key]?.face) : '');
   const clues = createRoomClues({
-    name: perTab ? saved.clues : CLUES, server, device: saved.device, texts, unlock, busy,
-    send: msg => status === 'online' && !!link?.send(msg)
+    name: perTab ? saved.clues : CLUES, server, device: saved.device, texts, unlock, busy, myFace,
+    send: msg => status === 'online' && !!link?.send(msg),
+    pickFace: charSheet ? () => charSheet.pickFace(counters.key) : null
   });
   const isGuardian = () => room?.you === 'g';
   // os valores de quem está na mesa, como chegaram, para os alertas (só o Guardião recebe os de todos)
@@ -197,8 +207,29 @@ export function createRoomPanel({
     }, DROP_NOTICE);
   }
 
+  // O retrato do investigador na mesa: o do aparelho é o que vale. A lista de quem está na mesa traz o resumo do
+  // que a mesa tem; se é outro, o app manda o daqui (ou tira o de lá). Uma vez a cada volta à mesa e a cada troca:
+  // sem conexão, fica para a próxima.
+  let facing = false, faceAgain = false;
+  async function syncFace() {
+    if (facing) return void (faceAgain = true);
+    if (!room || isGuardian() || status !== 'online') return;
+    facing = true;
+    try {
+      const url = myFace(), bytes = url ? bytesOf(url) : null, hash = bytes ? await faceHash(bytes) : null;
+      const me = room?.members.find(m => m.seat === room.you);
+      if (me && (me.face || null) !== hash) await putFace(server, saved.room.code, saved.device, bytes);
+    } catch (e) {}
+    facing = false;
+    if (faceAgain) {
+      faceAgain = false;
+      syncFace();
+    }
+  }
+
   function onEvent(ev) {
     if (ev.type === 'point') return room && clues.pointed(ev);   // alguém apontou numa pista: só a imagem muda
+    if (ev.type === 'move') return room && clues.moved(ev);     // alguém moveu um marcador num mapa
     if (ev.type === 'status' && ev.status !== status) {
       status = ev.status;
       watchDrop();
@@ -216,6 +247,7 @@ export function createRoomPanel({
       }
       counters.use(saved.room.guardian ? null : saved.name);
       clues.enter({ code: saved.room.code, you: ev.you, members: ev.members, clues: ev.clues, recalled: ev.recalled });
+      syncFace();
       if (joining) {                // entrou pela folha: ela fecha e, no celular, a gaveta da mesa abre
         joining = false;
         joinSheet.hidden = true;
